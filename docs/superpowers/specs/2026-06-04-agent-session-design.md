@@ -115,7 +115,7 @@ def moduleDeps = Seq(cragentCore, cragentSession, cragentGraph, cragentRunsvc)
 
 ## 非目标
 
-- SSE 流式 chat
+- SSE 流式 chat → 见 [2026-06-04-agent-chat-stream-design.md](./2026-06-04-agent-chat-stream-design.md)
 - 单条 message cherry-pick
 - Agent 回复自动更新 StrategySpec
 - 多 active session 并行
