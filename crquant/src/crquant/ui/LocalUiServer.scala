@@ -27,6 +27,7 @@ object LocalUiServer:
     server.createContext("/api/confirm", new ConfirmHandler(root))
     server.createContext("/api/reject", new RejectHandler())
     server.createContext("/api/agent/chat", new AgentChatHandler(root))
+    server.createContext("/api/agent/chat/stream", new AgentChatStreamHandler(root))
     val sessionHandler = new AgentSessionHandler()
     server.createContext("/api/agent/session", sessionHandler)
     server.createContext("/api/agent/session/new", sessionHandler)

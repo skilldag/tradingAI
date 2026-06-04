@@ -3,6 +3,7 @@ package crquant.agent
 import cragent.agent.Agent
 import cragent.openai.OpenAIClient
 import cragent.session.{SessionCompactionRunner, SessionStore, WorkingContext}
+import cragent.stream.StreamWriter
 import cragent.tool.ToolRegistry
 import crquant.actions.QuantActions
 import crquant.ui.UiBackend
@@ -23,6 +24,8 @@ final class QuantShellAgent(qa: QuantActions, store: SessionStore)(using private
 
   def isConfigured: Boolean = apiKey.nonEmpty
 
+  def pendingJsonForStream: String = pendingJson
+
   def chat(userMessage: String): Future[(String, String, String)] =
     val session      = store.activeSession
     val working      = WorkingContext.build(session, store.currentTree)
@@ -30,9 +33,20 @@ final class QuantShellAgent(qa: QuantActions, store: SessionStore)(using private
     agent.runTurn(systemPrompt, userMessage, working.recentMessages, None).map { (reply, turnMessages) =>
       store.appendTurns(turnMessages)
       SessionCompactionRunner.maybeSchedule(store, client, config)
-      val pending = qa.pendingList.map(p => s"${p.id}:${p.summary}").mkString("; ")
-      val extra   = if pending.nonEmpty then s"\n\n[pending: $pending]" else ""
-      (reply + extra, pendingJson, store.activeSession.id)
+      (reply, pendingJson, store.activeSession.id)
+    }
+
+  def chatStream(userMessage: String, writer: StreamWriter): Future[Unit] =
+    val streamConfig = CrquantAgentConfig.forStreaming()
+    val streamClient = new OpenAIClient(streamConfig)
+    val streamAgent  = new Agent(streamConfig, streamClient, registry)
+    val session      = store.activeSession
+    val working      = WorkingContext.build(session, store.currentTree)
+    val systemPrompt = s"${QuantShellAgent.SystemPrompt}\n\n${working.contextBlock}"
+    streamAgent.runTurn(systemPrompt, userMessage, working.recentMessages, Some(writer)).map {
+      case (_, turnMessages) =>
+        store.appendTurns(turnMessages)
+        SessionCompactionRunner.maybeSchedule(store, streamClient, streamConfig)
     }
 
   private def pendingJson: String =

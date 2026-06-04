@@ -1,0 +1,13 @@
+name: feat-agent-chat-stream
+title: Agent 对话 SSE 流式 + 思考过程
+description: Dock 对话/工坊 POST /api/agent/chat/stream；reasoning、tool_call、content_delta
+status: done
+dependencies:
+  - feat-agent-session
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

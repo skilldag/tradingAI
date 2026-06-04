@@ -11,7 +11,8 @@
 ```text
 ./scripts/crquant-ui.sh  →  http://127.0.0.1:8765
     ├─ UC1–UC4 按钮 ──→ QuantActions（写操作 → pending 黄条确认）
-    └─ 底部聊天 ──→ POST /api/agent/chat → QuantShellAgent → Tools
+    └─ 底部聊天 ──→ POST /api/agent/chat/stream (SSE) → QuantShellAgent → Tools
+         JSON 回退：POST /api/agent/chat（集成测，UI 不用）
          Session：GET /api/agent/session · POST .../new · POST .../merge（~/.squant/memory.json）
 data/universe/watchlist.txt
 ```
@@ -89,7 +90,7 @@ Agent 会 **纯文本** 给建议；你 **手工** 粘贴到 `data/universe/watc
 
 ## 二期
 
-- SSE 流式 `/api/agent/chat`
+- ~~SSE 流式 chat~~（已：`/api/agent/chat/stream`）
 - 拉数进度条；`CR_AGENT_ROOT` 发布为本地 jar 替代 classes 路径
 
 ---
