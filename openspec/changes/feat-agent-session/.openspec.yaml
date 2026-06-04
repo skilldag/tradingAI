@@ -1,0 +1,13 @@
+name: feat-agent-session
+title: Agent Session 多轮对话
+description: 接入 cragent/session；回放、新对话、合并历史 session；替换单轮 chat
+status: done
+dependencies:
+  - feat-strategy-workshop-ui
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

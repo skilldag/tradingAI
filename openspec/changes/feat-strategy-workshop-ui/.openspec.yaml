@@ -1,0 +1,13 @@
+name: feat-strategy-workshop-ui
+title: 策略工坊 UI（UC1.5 + Dock 工坊）
+description: 流程条、草稿卡片、模板选择、锁定预填 UC2、Dock 工坊 Tab
+status: done
+dependencies:
+  - feat-strategy-workshop-backend
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

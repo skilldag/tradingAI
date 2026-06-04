@@ -1,0 +1,13 @@
+name: feat-phase3-backtest
+title: Phase 3 事件驱动回测引擎
+description: Broker/Strategy/Cerebro/Analyzer，双均线策略，下一根 Bar 开盘成交
+status: done
+dependencies:
+  - feat-phase2-indicators
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

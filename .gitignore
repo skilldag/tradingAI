@@ -1,0 +1,13 @@
+out/
+.bsp/
+.idea/
+.metals/
+.venv/
+.vscode/
+.env
+*.class
+.DS_Store
+data/
+aktools_log.log
+__pycache__/
+*.pyc

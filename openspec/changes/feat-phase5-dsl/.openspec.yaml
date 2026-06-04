@@ -1,0 +1,13 @@
+name: feat-phase5-dsl
+title: Phase 5 策略宏 DSL
+description: def_strategy 宏、on(:bar) 构建器、编译期参数校验、与 SmaCross 行为一致
+status: done
+dependencies:
+  - feat-phase4-parallel
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

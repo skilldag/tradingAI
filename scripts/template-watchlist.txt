@@ -1,0 +1,11 @@
+# crquant starter watchlist — copy to data/universe/watchlist.txt
+000001
+600519
+600036
+601318
+000858
+002594
+601012
+300750
+600900
+601888

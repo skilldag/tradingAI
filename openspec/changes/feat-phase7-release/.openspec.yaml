@@ -1,0 +1,13 @@
+name: feat-phase7-release
+title: Phase 7 发布与工程化
+description: 回归测试、文档汇总、Maven 本地发布、性能基准示例
+status: done
+dependencies:
+  - feat-phase6-live
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

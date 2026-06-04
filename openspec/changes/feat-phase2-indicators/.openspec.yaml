@@ -1,0 +1,12 @@
+name: feat-phase2-indicators
+title: Phase 2 技术指标库
+description: SMA/EMA/MACD/RSI/布林带/ATR/滚动回撤，链式 API，munit 基准校验
+status: done
+dependencies: []
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

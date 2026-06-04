@@ -1,0 +1,12 @@
+name: feat-aktools-csv-cache
+title: AKTools 拉数缓存 CSV（方案 B）
+description: AktoolsFetcher 写 data/*.csv，回测仅 DataLoader.loadCsv
+status: done
+dependencies: []
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

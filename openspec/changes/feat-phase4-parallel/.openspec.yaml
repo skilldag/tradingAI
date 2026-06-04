@@ -1,0 +1,13 @@
+name: feat-phase4-parallel
+title: Phase 4 并行回测与参数优化
+description: Future 多品种并行、SMA 网格搜索、耗时统计
+status: done
+dependencies:
+  - feat-phase3-backtest
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

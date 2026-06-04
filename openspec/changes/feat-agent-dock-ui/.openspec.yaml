@@ -1,0 +1,12 @@
+name: feat-agent-dock-ui
+title: Agent 底部 Dock（方案 D）
+description: 固定底部 Composer 条 + 上滑展开；合并 Plan/聊天输入；主区不再沉底聊天
+status: done
+dependencies: []
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

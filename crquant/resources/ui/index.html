@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>crquant 控制台</title>
+  <style>
+    :root {
+      --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
+      --accent: #3d8bfd; --ok: #3dd68c; --warn: #f0c14b; --dim: #4a5568;
+      --dock-collapsed-h: 52px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
+      margin: 0; padding: 1.5rem 1.5rem calc(1.5rem + var(--dock-collapsed-h) + env(safe-area-inset-bottom, 0px));
+      line-height: 1.5; max-width: 960px;
+    }
+    h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 1rem; }
+    .flow { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.25rem; }
+    .step { flex: 1; min-width: 140px; background: var(--card); border-radius: 8px; padding: 0.6rem 0.75rem; border: 1px solid #2a3548; font-size: 0.82rem; }
+    .step.done { border-color: var(--ok); }
+    .step.active { border-color: var(--accent); }
+    .step .tag { font-weight: 600; color: var(--muted); }
+    .step.done .tag { color: var(--ok); }
+    section.uc { background: var(--card); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 1rem; border-left: 4px solid var(--dim); }
+    section.uc.ready { border-left-color: var(--ok); }
+    section.uc.blocked { opacity: 0.65; }
+    section.uc.collapsed { padding: 0.65rem 1.1rem; }
+    section.uc.collapsed .uc-body { display: none; }
+    .uc-head {
+      display: flex; align-items: center; gap: 0.45rem; cursor: pointer; user-select: none;
+    }
+    .uc-head h2 { flex: 1; margin: 0; min-width: 0; }
+    .uc-toggle {
+      background: #2a3548; color: var(--muted); padding: 0.15rem 0.45rem; font-size: 0.72rem;
+      line-height: 1.2; flex-shrink: 0;
+    }
+    .uc-head-summary {
+      font-size: 0.78rem; color: var(--muted); max-width: 42%;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    section.uc:not(.collapsed) .uc-head-summary { display: none; }
+    h2 { font-size: 1rem; margin: 0 0 0.35rem; color: var(--text); }
+    .uc-body h2 { display: none; }
+    .goal { color: var(--muted); font-size: 0.88rem; margin: 0 0 0.75rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin: 0.5rem 0; }
+    th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #2a3548; }
+    .ok { color: var(--ok); } .miss { color: var(--warn); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    label { font-size: 0.85rem; color: var(--muted); }
+    input { background: #0f1419; border: 1px solid #2a3548; color: var(--text); padding: 0.4rem 0.55rem; border-radius: 6px; }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: #2a3548; }
+    pre { background: #0f1419; padding: 0.75rem; border-radius: 8px; overflow: auto; font-size: 0.78rem; max-height: 200px; white-space: pre-wrap; margin: 0.5rem 0 0; }
+    a { color: var(--accent); }
+    .hint { font-size: 0.82rem; color: var(--warn); margin-top: 0.35rem; }
+    #pendingBar { background: #2a2410; border: 1px solid var(--warn); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.88rem; }
+    #pendingBar.hidden { display: none; }
+    .pending-item { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.35rem; }
+
+    #agentDockBackdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 40;
+    }
+    body.dock-expanded #agentDockBackdrop { display: block; }
+
+    #agentDock {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: 0; width: min(960px, 100%); z-index: 50;
+      background: var(--card); border-top: 1px solid #2a3548;
+      box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.35);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .dock-head {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem;
+      padding: 0.4rem 0.75rem; border-bottom: 1px solid #2a3548;
+    }
+    .dock-brand { font-weight: 600; font-size: 0.85rem; color: var(--muted); margin-right: 0.25rem; }
+    .dock-tabs { display: flex; gap: 0.25rem; }
+    .dock-tab {
+      background: transparent; color: var(--muted); padding: 0.25rem 0.55rem; font-size: 0.8rem;
+      border: 1px solid transparent; border-radius: 4px;
+    }
+    .dock-tab.active { color: var(--text); border-color: #2a3548; background: #0f1419; }
+    .dock-head-spacer { flex: 1; }
+    #btnDockCollapse { font-size: 0.78rem; padding: 0.25rem 0.5rem; display: none; }
+    body.dock-expanded #btnDockCollapse { display: inline-block; }
+
+    #dockThreadWrap { display: none; padding: 0 0.75rem; }
+    body.dock-expanded #dockThreadWrap { display: block; }
+    #chatLog {
+      max-height: min(35vh, 280px); margin: 0.5rem 0 0; font-size: 0.82rem;
+      min-height: 3rem; overflow-y: auto;
+    }
+    .chat-hint { color: var(--dim); font-style: italic; }
+    .chat-turn {
+      margin: 0.35rem 0; padding: 0.35rem 0.5rem; border-radius: 6px;
+      white-space: pre-wrap; word-break: break-word;
+    }
+    .chat-turn.user { background: #1a2433; border-left: 3px solid var(--accent); }
+    .chat-turn.assistant { background: #121820; border-left: 3px solid #3d5a80; }
+    .chat-turn.thinking { color: var(--dim); font-style: italic; border-left-color: transparent; }
+    .session-history {
+      display: none; padding: 0.35rem 0.75rem 0.5rem; font-size: 0.78rem;
+      border-bottom: 1px solid #2a3548; max-height: 140px; overflow-y: auto;
+    }
+    .session-history.show { display: block; }
+    .session-history label { display: block; margin: 0.2rem 0; cursor: pointer; }
+    .session-history .sess-meta { color: var(--dim); font-size: 0.72rem; }
+    .dock-session-actions { display: flex; gap: 0.35rem; margin-left: 0.25rem; }
+    .dock-session-actions button { font-size: 0.72rem; padding: 0.2rem 0.45rem; }
+
+    .dock-composer {
+      display: flex; gap: 0.5rem; align-items: flex-end; padding: 0.5rem 0.75rem;
+    }
+    #composer {
+      flex: 1; background: #0f1419; border: 1px solid #2a3548; color: var(--text);
+      padding: 0.45rem 0.55rem; border-radius: 6px; resize: none;
+      font-family: inherit; font-size: 0.88rem; line-height: 1.4;
+      min-height: 2.25rem; max-height: 8rem;
+    }
+    body:not(.dock-expanded) #composer { rows: 1; overflow: hidden; }
+    body.dock-expanded #composer { min-height: 4rem; }
+    .dock-kbd { font-size: 0.72rem; color: var(--dim); margin-left: 0.35rem; }
+
+    .ws-chips { margin: 0.25rem 0; gap: 0.4rem; }
+    .ws-chip { padding: 0.3rem 0.65rem !important; font-size: 0.8rem !important; border-radius: 999px; }
+    .ws-templates { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+    .ws-tpl {
+      background: #0f1419; border: 1px solid #2a3548; border-radius: 8px; padding: 0.5rem 0.65rem;
+      cursor: pointer; font-size: 0.82rem; max-width: 14rem; text-align: left; color: var(--text);
+    }
+    .ws-tpl:hover { border-color: var(--accent); }
+    .ws-tpl .tpl-title { font-weight: 600; display: block; }
+    .ws-tpl .tpl-tags { color: var(--muted); font-size: 0.75rem; }
+    .ws-draft { background: #0f1419; border-radius: 8px; padding: 0.75rem; margin-top: 0.5rem; border: 1px solid #2a3548; }
+    .ws-blocks { display: flex; flex-direction: column; gap: 0.35rem; margin: 0.5rem 0; }
+    .ws-block {
+      display: flex; gap: 0.5rem; align-items: baseline; font-size: 0.85rem;
+      padding: 0.35rem 0.5rem; border-radius: 6px; border: 1px solid #2a3548;
+    }
+    .ws-block.ok { border-color: var(--ok); }
+    .ws-block.bad { border-color: var(--warn); }
+    .ws-block-icon { font-weight: 700; min-width: 1rem; }
+    .ws-block.ok .ws-block-icon { color: var(--ok); }
+    .ws-block.bad .ws-block-icon { color: var(--warn); }
+    .ws-spec-details summary { cursor: pointer; color: var(--muted); font-size: 0.82rem; }
+    .ws-spec-details pre { max-height: 120px; margin-top: 0.35rem; }
+    #wsChipsDock { display: none; margin: 0.5rem 0 0; }
+    body.dock-expanded #wsChipsDock.show { display: flex; }
+    #uc2.flash-highlight { animation: ucFlash 2s ease; }
+    @keyframes ucFlash { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 0 3px var(--accent); } }
+  </style>
+</head>
+<body>
+  <div id="appMain">
+  <h1>crquant · 用例驱动控制台</h1>
+  <p class="sub">
+    按顺序完成下面步骤即可走通量化流程。
+    数据目录：<code id="dataRoot">…</code>
+    <button class="secondary" type="button" id="btnRefresh">刷新</button>
+  </p>
+
+  <div id="pendingBar" class="hidden">
+    <strong>待确认操作</strong>
+    <div id="pendingList"></div>
+  </div>
+
+  <div class="flow" id="flow">
+    <div class="step" id="st0"><span class="tag">⓪ 建池</span><br><span id="st0t">Agent</span></div>
+    <div class="step" id="stW"><span class="tag">★ 策略工坊</span><br><span id="stWt">未开始</span></div>
+    <div class="step" id="st1"><span class="tag">① 数据</span><br><span id="st1t">未就绪</span></div>
+    <div class="step" id="st2"><span class="tag">② 选股</span><br><span id="st2t">未执行</span></div>
+    <div class="step" id="st3"><span class="tag">③ 验证</span><br><span id="st3t">可选</span></div>
+    <div class="step" id="st4"><span class="tag">④ 择时</span><br><span id="st4t">可选</span></div>
+  </div>
+
+  <section class="uc" id="uc0">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC0 · 建池（Plan + Agent）</h2>
+      <span class="uc-head-summary" id="uc0summary"></span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">复杂目标在底部 Agent 选 <strong>Plan</strong> 生成步骤；写盘走「待确认」黄条。需 <code>CR_AGENT_API_KEY</code>。</p>
+    <div class="row">
+      <button type="button" class="secondary" id="btnPlanConfirm" disabled>确认执行</button>
+      <button type="button" class="secondary" id="btnPlanReplan" disabled>重新规划</button>
+      <button type="button" class="secondary" id="btnPlanCancel" disabled>取消</button>
+    </div>
+    <p class="sub" id="planMeta">未开始 — 在底部 Agent 展开输入 Plan 目标</p>
+    <table id="planTable"><thead><tr><th>步骤</th><th>标题</th><th>状态</th></tr></thead><tbody></tbody></table>
+    <p class="hint">简单问答用底部 Agent「对话」；Plan 写操作会出现在待确认黄条。快捷键 <code>/</code> 聚焦。</p>
+    </div>
+  </section>
+
+  <section class="uc" id="uc15">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC1.5 · 策略工坊</h2>
+      <span class="uc-head-summary" id="uc15summary"></span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">对话收敛策略假设 → 选模板或底部「工坊」探讨 → 三块全绿后锁定，预填 UC2 手动验证。</p>
+    <div class="row ws-chips" id="wsChipsMain"></div>
+    <p class="sub" style="margin:0.35rem 0">内置模板（点击载入草稿）：</p>
+    <div class="ws-templates" id="wsTemplates"><span class="sub">加载中…</span></div>
+    <div class="ws-draft" id="wsDraft">
+      <p class="sub" id="wsSummary">未选择策略 — 点模板或底部「工坊」对话</p>
+      <div class="ws-blocks" id="wsBlocks"></div>
+      <details id="wsSpecDetails" class="ws-spec-details">
+        <summary>Spec JSON</summary>
+        <pre id="wsSpecPre">—</pre>
+      </details>
+      <div class="row">
+        <button type="button" id="btnWorkshopLock" disabled>锁定策略 → 去验证</button>
+        <button type="button" class="secondary" id="btnWorkshopClear">清除草稿</button>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <section class="uc" id="uc1">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC1 · 准备数据</h2>
+      <span class="uc-head-summary" id="uc1summary"></span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">目标：股票池里每只股票都有前复权日线（qfq），否则不能选股。</p>
+    <p class="sub" style="margin:0"><code>data/universe/watchlist.txt</code></p>
+    <table id="poolTable"><thead><tr><th>代码</th><th>qfq</th></tr></thead><tbody></tbody></table>
+    <div class="row">
+      <button type="button" class="secondary" id="btnInitPool">① 初始化股票池</button>
+      <label>单票拉数 <input type="text" id="symbol" value="000001" style="width:5rem" /></label>
+      <button type="button" id="btnFetch">② 拉 qfq（东财）</button>
+    </div>
+    <p class="hint" id="uc1hint">先点「初始化」，再对缺 qfq 的代码逐只拉数，或终端跑 <code>./scripts/fetch-watchlist-qfq.sh</code></p>
+    </div>
+  </section>
+
+  <section class="uc blocked" id="uc2">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC2 · 选股研究（买卖什么）</h2>
+      <span class="uc-head-summary" id="uc2summary"></span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">目标：按动量排出 Top K，得到今日候选清单（CSV）。</p>
+    <div class="row">
+      <label>Top K <input type="number" id="topK" value="5" min="1" max="20" style="width:4rem" /></label>
+      <label>日期 <input type="text" id="asOf" placeholder="YYYYMMDD 可空" style="width:8rem" /></label>
+      <button type="button" id="btnScan" disabled>运行选股排名</button>
+    </div>
+    <p class="sub" style="margin:0.5rem 0 0" id="selMeta">暂无结果</p>
+    <table id="selTable"><thead><tr><th>名次</th><th>代码</th><th>得分</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section class="uc blocked" id="uc3">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC3 · 组合回测（历史上好不好）</h2>
+      <span class="uc-head-summary" id="uc3summary">依赖 UC2 选股结果</span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">目标：模拟「每月调仓、等权持有 Top K」，看收益与回撤（研究用，非实盘承诺）。</p>
+    <div class="row">
+      <button type="button" id="btnBacktest" disabled>运行组合回测</button>
+    </div>
+    <p class="hint">依赖 UC1 数据；结果在下方日志。</p>
+    </div>
+  </section>
+
+  <section class="uc" id="uc4">
+    <div class="uc-head">
+      <button type="button" class="uc-toggle secondary" aria-expanded="true" aria-label="展开或收起">▼</button>
+      <h2>UC4 · 单票择时（何时买卖，可选）</h2>
+      <span class="uc-head-summary" id="uc4summary">单票 SMA 回测</span>
+    </div>
+    <div class="uc-body">
+    <p class="goal">目标：对<strong>一只</strong>股票用均线策略回测，与 UC2 选股分开。</p>
+    <div class="row">
+      <button type="button" class="secondary" id="btnMyBt">单票均线回测</button>
+    </div>
+    </div>
+  </section>
+
+  <section>
+    <h2 style="font-size:0.95rem;color:var(--muted)">运行日志</h2>
+    <pre id="logPre">选择上方用例中的按钮…</pre>
+  </section>
+
+  <p class="sub">用例说明：<code>docs/UI-USE-CASES-zh.md</code> · Agent 输入固定在页面底部。</p>
+  </div>
+
+  <div id="agentDockBackdrop" aria-hidden="true"></div>
+  <aside id="agentDock" aria-label="Agent">
+    <div class="dock-head">
+      <span class="dock-brand">Agent</span>
+      <div class="dock-tabs" role="tablist">
+        <button type="button" class="dock-tab active" data-mode="chat" role="tab" aria-selected="true">对话</button>
+        <button type="button" class="dock-tab" data-mode="workshop" role="tab" aria-selected="false">工坊</button>
+        <button type="button" class="dock-tab" data-mode="plan" role="tab" aria-selected="false">Plan</button>
+      </div>
+      <div class="dock-session-actions">
+        <button type="button" class="secondary" id="btnNewSession">新对话</button>
+        <button type="button" class="secondary" id="btnSessionHistory">历史</button>
+      </div>
+      <span class="dock-kbd">/</span>
+      <span class="dock-head-spacer"></span>
+      <button type="button" class="secondary" id="btnDockCollapse">收起</button>
+    </div>
+    <div id="sessionHistoryPanel" class="session-history" aria-hidden="true">
+      <div id="sessionHistoryList"></div>
+      <button type="button" class="secondary" id="btnMergeSessions">合并到当前</button>
+    </div>
+    <div id="dockThreadWrap">
+      <div class="row ws-chips" id="wsChipsDock"></div>
+      <div id="chatLog"><div class="chat-hint">输入问题后发送…</div></div>
+    </div>
+    <div class="dock-composer">
+      <textarea id="composer" rows="1" placeholder="例：查看股票池 qfq 状态；建议 15 只分散大盘股池"></textarea>
+      <button type="button" id="btnDockSend">发送</button>
+    </div>
+  </aside>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const PLAN_DEFAULT = "为 crquant 设计约 15 只 A 股股票池：先 crquant_pool_status，行业分散、流动性好，动量策略；用 crquant_propose_watchlist 提交建议。";
+    const CHAT_PLACEHOLDER = "例：查看股票池 qfq 状态；建议 15 只分散大盘股池";
+    const WORKSHOP_PLACEHOLDER = "策略探讨：描述想法、粘贴链接；Agent 会查引擎能力并收敛 StrategySpec";
+    const PLAN_PLACEHOLDER = "描述 Plan 目标（建池、拉数、选股步骤）…";
+    const WORKSHOP_STORAGE_KEY = "crquant_workshop_draft";
+    const WORKSHOP_CHIPS = [
+      { label: "帮我推荐", text: "我偏好 A 股日线，请先 crquant_engine_capabilities，再推荐 2–3 个可验证策略。" },
+      { label: "我有想法", text: "我有一个策略想法，请先查引擎能力，再帮我把想法量化成 StrategySpec JSON。" },
+      { label: "粘贴链接", text: "请分析以下策略描述或链接，并对照 crquant_engine_capabilities 说明能否验证：\n" },
+    ];
+
+    let busy = false;
+    let state = null;
+    let planRunId = null;
+    let planPollTimer = null;
+    let dockMode = "chat";
+    let workshopState = { spec: null, validation: null, templates: [] };
+    let chatTurns = [];
+    let sessionList = [];
+    let sessionHistoryOpen = false;
+
+    const DOCK_STORAGE_KEY = "crquant_dock_expanded";
+    const UC_COLLAPSE_KEY = "crquant_uc_collapsed";
+    const UC_IDS = ["uc0", "uc15", "uc1", "uc2", "uc3", "uc4"];
+
+    function isDockExpanded() {
+      return document.body.classList.contains("dock-expanded");
+    }
+
+    function setDockExpanded(expanded, persist) {
+      document.body.classList.toggle("dock-expanded", expanded);
+      if (persist !== false) {
+        try { localStorage.setItem(DOCK_STORAGE_KEY, expanded ? "1" : "0"); } catch (_) {}
+      }
+      syncDockPadding();
+      if (expanded) {
+        $("composer").focus();
+        loadAgentSession();
+      }
+    }
+
+    function syncDockPadding() {
+      const dock = $("agentDock");
+      const h = dock ? dock.offsetHeight : 52;
+      document.documentElement.style.setProperty("--dock-collapsed-h", `${h}px`);
+    }
+
+    function focusComposer() {
+      setDockExpanded(true);
+      $("composer").focus();
+    }
+
+    function setUcCollapsed(id, collapsed, persist) {
+      const sec = $(id);
+      if (!sec) return;
+      const btn = sec.querySelector(".uc-toggle");
+      sec.classList.toggle("collapsed", collapsed);
+      if (btn) {
+        btn.textContent = collapsed ? "▶" : "▼";
+        btn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+      }
+      if (persist !== false) {
+        let saved = {};
+        try { saved = JSON.parse(localStorage.getItem(UC_COLLAPSE_KEY) || "{}"); } catch (_) {}
+        saved[id] = collapsed;
+        try { localStorage.setItem(UC_COLLAPSE_KEY, JSON.stringify(saved)); } catch (_) {}
+      }
+      updateUcHeadSummary(id);
+    }
+
+    function toggleUc(id) {
+      setUcCollapsed(id, !$(id).classList.contains("collapsed"));
+    }
+
+    function expandUc(id) {
+      if ($(id) && $(id).classList.contains("collapsed")) setUcCollapsed(id, false);
+    }
+
+    function updateUcHeadSummary(id) {
+      const el = $(id + "summary");
+      if (!el) return;
+      if (id === "uc0") el.textContent = ($("planMeta").textContent || "").replace(/\s+/g, " ").trim();
+      else if (id === "uc15") el.textContent = ($("wsSummary").textContent || "").replace(/\s+/g, " ").trim();
+      else if (id === "uc1") el.textContent = ($("uc1hint").textContent || "").replace(/\s+/g, " ").trim();
+      else if (id === "uc2") el.textContent = ($("selMeta").textContent || "").replace(/\s+/g, " ").trim();
+    }
+
+    function updateUcHeadSummaries() {
+      UC_IDS.forEach(updateUcHeadSummary);
+    }
+
+    function initUcCollapse() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem(UC_COLLAPSE_KEY) || "{}"); } catch (_) {}
+      UC_IDS.forEach((id) => {
+        const sec = $(id);
+        if (!sec) return;
+        const head = sec.querySelector(".uc-head");
+        const btn = sec.querySelector(".uc-toggle");
+        if (head) {
+          head.addEventListener("click", (e) => {
+            if (e.target.closest("a, input, label, button:not(.uc-toggle)")) return;
+            toggleUc(id);
+          });
+        }
+        if (btn) {
+          btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            toggleUc(id);
+          });
+        }
+        if (saved[id]) setUcCollapsed(id, true, false);
+        else updateUcHeadSummary(id);
+      });
+    }
+
+    function setDockMode(mode) {
+      dockMode = mode;
+      document.querySelectorAll(".dock-tab").forEach((el) => {
+        const on = el.dataset.mode === mode;
+        el.classList.toggle("active", on);
+        el.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      const comp = $("composer");
+      const dockChips = $("wsChipsDock");
+      if (mode === "plan") {
+        $("btnDockSend").textContent = "生成计划";
+        comp.placeholder = PLAN_PLACEHOLDER;
+        if (!comp.value.trim()) comp.value = PLAN_DEFAULT;
+        dockChips.classList.remove("show");
+      } else if (mode === "workshop") {
+        $("btnDockSend").textContent = "发送";
+        comp.placeholder = WORKSHOP_PLACEHOLDER;
+        dockChips.classList.add("show");
+      } else {
+        $("btnDockSend").textContent = "发送";
+        comp.placeholder = CHAT_PLACEHOLDER;
+        dockChips.classList.remove("show");
+      }
+    }
+
+    function initWorkshopChips(containerId) {
+      const el = $(containerId);
+      if (!el) return;
+      el.innerHTML = "";
+      WORKSHOP_CHIPS.forEach((c) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "secondary ws-chip";
+        b.textContent = c.label;
+        b.onclick = () => workshopStarter(c.text);
+        el.appendChild(b);
+      });
+    }
+
+    function workshopStarter(text) {
+      setDockMode("workshop");
+      setDockExpanded(true);
+      $("composer").value = text;
+      $("composer").focus();
+    }
+
+    async function loadWorkshopCapabilities() {
+      try {
+        const caps = await api("/api/workshop/capabilities");
+        workshopState.templates = caps.templates || [];
+        renderWorkshopTemplates();
+      } catch (e) {
+        $("wsTemplates").innerHTML = `<span class="miss">加载模板失败: ${e.message}</span>`;
+      }
+    }
+
+    function renderWorkshopTemplates() {
+      const box = $("wsTemplates");
+      if (!workshopState.templates.length) {
+        box.innerHTML = '<span class="sub">无模板</span>';
+        return;
+      }
+      box.innerHTML = "";
+      workshopState.templates.forEach((t) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "ws-tpl";
+        btn.innerHTML = `<span class="tpl-title">${t.title}</span><span class="tpl-tags">${(t.tags || []).join(" · ")} · ${t.risk || ""}</span>`;
+        btn.onclick = () => applyWorkshopSpec(t.spec);
+        box.appendChild(btn);
+      });
+    }
+
+    async function applyWorkshopSpec(spec) {
+      if (busy) return;
+      setBusy(true);
+      try {
+        await validateAndRenderSpec(spec);
+        $("stW").className = "step active";
+        $("stWt").textContent = "草稿";
+      } catch (e) {
+        $("wsSummary").textContent = "校验失败: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function validateAndRenderSpec(spec) {
+      const res = await api("/api/workshop/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(spec),
+      });
+      if (!res.ok) throw new Error(res.error || "validate failed");
+      workshopState.spec = spec;
+      workshopState.validation = res.result;
+      try { localStorage.setItem(WORKSHOP_STORAGE_KEY, JSON.stringify({ spec })); } catch (_) {}
+      renderWorkshopDraft();
+    }
+
+    function renderWorkshopDraft() {
+      const v = workshopState.validation;
+      const spec = workshopState.spec;
+      $("wsSpecPre").textContent = spec ? JSON.stringify(spec, null, 2) : "—";
+      const blocks = $("wsBlocks");
+      blocks.innerHTML = "";
+      if (!v) {
+        $("wsSummary").textContent = "未选择策略 — 点模板或底部「工坊」对话";
+        $("btnWorkshopLock").disabled = true;
+        $("stW").className = "step";
+        $("stWt").textContent = "未开始";
+        updateUcHeadSummary("uc15");
+        return;
+      }
+      $("wsSummary").textContent = v.summary || "策略草稿";
+      (v.blocks || []).forEach((b) => {
+        const div = document.createElement("div");
+        div.className = "ws-block " + (b.ok ? "ok" : "bad");
+        div.innerHTML = `<span class="ws-block-icon">${b.ok ? "✓" : "!"}</span><strong>${b.label}</strong><span>${b.message}</span>`;
+        blocks.appendChild(div);
+      });
+      $("btnWorkshopLock").disabled = busy || !v.compilable;
+      if (v.compilable) {
+        $("stW").className = "step active";
+        $("stWt").textContent = "可锁定";
+      } else {
+        $("stW").className = "step active";
+        $("stWt").textContent = "待完善";
+      }
+      updateUcHeadSummary("uc15");
+    }
+
+    function lockWorkshopStrategy() {
+      const v = workshopState.validation;
+      if (!v || !v.compilable || !v.uc2) return;
+      $("topK").value = v.uc2.topK;
+      try {
+        localStorage.setItem(WORKSHOP_STORAGE_KEY, JSON.stringify({ spec: workshopState.spec, locked: true }));
+      } catch (_) {}
+      $("stW").className = "step done";
+      $("stWt").textContent = "已锁定";
+      expandUc("uc2");
+      const uc2 = $("uc2");
+      uc2.classList.add("flash-highlight");
+      uc2.scrollIntoView({ behavior: "smooth", block: "start" });
+      setTimeout(() => uc2.classList.remove("flash-highlight"), 2000);
+      $("logPre").textContent = `[策略工坊] 已预填 UC2 TopK=${v.uc2.topK}。请手动点「运行选股排名」验证。`;
+    }
+
+    function clearWorkshop() {
+      workshopState.spec = null;
+      workshopState.validation = null;
+      try { localStorage.removeItem(WORKSHOP_STORAGE_KEY); } catch (_) {}
+      renderWorkshopDraft();
+    }
+
+    async function restoreWorkshopDraft() {
+      try {
+        const raw = localStorage.getItem(WORKSHOP_STORAGE_KEY);
+        if (!raw) return;
+        const saved = JSON.parse(raw);
+        if (saved && saved.spec) await applyWorkshopSpec(saved.spec);
+        if (saved && saved.locked) {
+          $("stW").className = "step done";
+          $("stWt").textContent = "已锁定";
+        }
+      } catch (_) {}
+    }
+
+    async function api(path, opts) {
+      const r = await fetch(path, opts);
+      const j = await r.json();
+      if (!r.ok) {
+        if (j.error) return { ok: false, error: j.error, reply: j.error };
+        throw new Error(r.statusText);
+      }
+      return j;
+    }
+
+    function setBusy(b) {
+      busy = b;
+      document.querySelectorAll("button").forEach((el) => {
+        if (el.id === "btnRefresh") return;
+        const inDock = el.closest("#agentDock");
+        if (inDock) {
+          if (el.id === "btnDockSend") el.disabled = b;
+          return;
+        }
+        el.disabled = b || el.dataset.locked === "1";
+      });
+      updateGates();
+      renderWorkshopDraft();
+    }
+
+    function poolReady(s) {
+      if (!s.pool.length) return false;
+      const ok = s.pool.filter((r) => r.hasQfq).length;
+      return ok >= 2 && ok === s.pool.length;
+    }
+
+    function poolPartial(s) {
+      return s.pool.filter((r) => r.hasQfq).length >= 2;
+    }
+
+    function updateGates() {
+      if (!state) return;
+      const ready = poolReady(state);
+      const partial = poolPartial(state);
+      $("btnScan").disabled = busy || !partial;
+      $("btnScan").dataset.locked = partial ? "0" : "1";
+      $("btnBacktest").disabled = busy || !partial;
+      $("btnBacktest").dataset.locked = partial ? "0" : "1";
+      $("uc2").classList.toggle("blocked", !partial);
+      $("uc3").classList.toggle("blocked", !partial);
+      $("uc1").classList.toggle("ready", ready);
+      $("uc1hint").textContent = ready
+        ? "UC1 完成：可进行选股。"
+        : partial
+          ? "部分股票缺 qfq，可继续选股但建议补全数据。"
+          : "至少需要 2 只股票有 qfq 才能选股。";
+      const hasSel = state.latestSelection && state.latestSelection.rows && state.latestSelection.rows.length;
+      $("st1").className = ready ? "step done" : partial ? "step active" : "step";
+      $("st1t").textContent = ready ? "已完成" : partial ? "部分完成" : "未就绪";
+      $("st2").className = hasSel ? "step done" : partial ? "step active" : "step";
+      $("st2t").textContent = hasSel ? "有结果" : "待执行";
+      if (hasSel) { $("uc2").classList.add("ready"); }
+      updateUcHeadSummaries();
+    }
+
+    function renderPending(items) {
+      const bar = $("pendingBar");
+      const list = $("pendingList");
+      if (!items.length) { bar.classList.add("hidden"); list.innerHTML = ""; return; }
+      bar.classList.remove("hidden");
+      list.innerHTML = "";
+      items.forEach((p) => {
+        const div = document.createElement("div");
+        div.className = "pending-item";
+        div.innerHTML = `<span>${p.summary} <code>${p.id}</code></span>`;
+        const ok = document.createElement("button");
+        ok.textContent = "确认";
+        ok.onclick = () => confirmPending(p.id);
+        const no = document.createElement("button");
+        no.className = "secondary";
+        no.textContent = "拒绝";
+        no.onclick = () => rejectPending(p.id);
+        div.appendChild(ok);
+        div.appendChild(no);
+        list.appendChild(div);
+      });
+    }
+
+    async function confirmPending(id) {
+      if (busy) return;
+      setBusy(true);
+      try {
+        const res = await api("/api/confirm", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pendingId: id }),
+        });
+        $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + res.output;
+        await refresh();
+      } catch (e) {
+        $("logPre").textContent = "确认失败: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function rejectPending(id) {
+      try {
+        await api("/api/reject", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pendingId: id }),
+        });
+        await refresh();
+      } catch (e) {
+        $("logPre").textContent = "拒绝失败: " + e.message;
+      }
+    }
+
+    function renderState(s) {
+      state = s;
+      $("dataRoot").textContent = s.dataRoot;
+      const tb = $("poolTable").querySelector("tbody");
+      tb.innerHTML = "";
+      s.pool.forEach((row) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${row.symbol}</td><td class="${row.hasQfq ? "ok" : "miss"}">${row.hasQfq ? "有" : "缺"}</td>`;
+        tb.appendChild(tr);
+      });
+      const sel = s.latestSelection;
+      if (!sel || !sel.rows.length) {
+        $("selMeta").textContent = "暂无 — 完成 UC1 后点「运行选股排名」";
+        $("selTable").querySelector("tbody").innerHTML = "";
+      } else {
+        $("selMeta").textContent = `${sel.file} · 因子 ${sel.factor || "-"}`;
+        const stb = $("selTable").querySelector("tbody");
+        stb.innerHTML = "";
+        sel.rows.forEach((r) => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `<td>${r.rank}</td><td>${r.symbol}</td><td>${Number(r.score).toFixed(4)}</td>`;
+          stb.appendChild(tr);
+        });
+      }
+      renderPending(s.pending || []);
+      updateGates();
+      if (workshopState.spec) validateAndRenderSpec(workshopState.spec).catch(() => {});
+    }
+
+    async function refresh() {
+      try {
+        renderState(await api("/api/state"));
+      } catch (e) {
+        $("logPre").textContent = "刷新失败: " + e.message;
+      }
+    }
+
+    async function run(action, extra = {}) {
+      if (busy) return;
+      setBusy(true);
+      $("logPre").textContent = "运行中…\n";
+      try {
+        const body = { action, topK: Number($("topK").value) || 5, ...extra };
+        if ($("asOf").value.trim()) body.asOf = $("asOf").value.trim();
+        const res = await api("/api/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        if (res.pending) {
+          $("logPre").textContent = "[待确认]\n" + (res.output || res.summary);
+        } else {
+          $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + res.output;
+        }
+        await refresh();
+      } catch (e) {
+        $("logPre").textContent = "错误: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    $("btnRefresh").onclick = refresh;
+    $("btnInitPool").onclick = () => run("init_pool");
+    $("btnFetch").onclick = () => run("fetch", { symbol: $("symbol").value.trim() });
+    $("btnScan").onclick = () => run("scan");
+    $("btnBacktest").onclick = () => run("backtest");
+    $("btnMyBt").onclick = () => run("mybacktest", { symbol: $("symbol").value.trim() });
+
+    function scrollChatLog() {
+      const el = $("chatLog");
+      el.scrollTop = el.scrollHeight;
+    }
+
+    function renderChatLog(extraClass) {
+      const el = $("chatLog");
+      el.innerHTML = "";
+      if (!chatTurns.length && !extraClass) {
+        el.innerHTML = '<div class="chat-hint">输入问题后发送…</div>';
+        return;
+      }
+      chatTurns.forEach((t) => {
+        const d = document.createElement("div");
+        d.className = `chat-turn ${t.role}`;
+        const prefix = t.role === "user" ? "你: " : "Agent: ";
+        d.textContent = prefix + t.content;
+        el.appendChild(d);
+      });
+      if (extraClass) {
+        const d = document.createElement("div");
+        d.className = `chat-turn ${extraClass}`;
+        d.textContent = "思考中…";
+        el.appendChild(d);
+      }
+      scrollChatLog();
+    }
+
+    function renderSessionHistory() {
+      const box = $("sessionHistoryList");
+      if (!box) return;
+      box.innerHTML = "";
+      const items = (sessionList || []).filter((s) => !s.active);
+      if (!items.length) {
+        box.innerHTML = '<span class="sub">无其它历史 session</span>';
+        return;
+      }
+      items.forEach((s) => {
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = s.id;
+        cb.dataset.sessionId = s.id;
+        label.appendChild(cb);
+        const title = s.label || s.id;
+        label.appendChild(document.createTextNode(` ${title}`));
+        const meta = document.createElement("div");
+        meta.className = "sess-meta";
+        meta.textContent = (s.summaryPreview || "").slice(0, 80);
+        label.appendChild(meta);
+        box.appendChild(label);
+      });
+    }
+
+    function toggleSessionHistory() {
+      sessionHistoryOpen = !sessionHistoryOpen;
+      const panel = $("sessionHistoryPanel");
+      panel.classList.toggle("show", sessionHistoryOpen);
+      panel.setAttribute("aria-hidden", sessionHistoryOpen ? "false" : "true");
+      if (sessionHistoryOpen) loadAgentSession();
+    }
+
+    async function loadAgentSession() {
+      try {
+        const res = await api("/api/agent/session");
+        chatTurns = res.turns || [];
+        sessionList = res.sessions || [];
+        renderChatLog();
+        renderSessionHistory();
+      } catch (_) {}
+    }
+
+    async function newAgentSession() {
+      if (busy) return;
+      setBusy(true);
+      try {
+        await api("/api/agent/session/new", { method: "POST" });
+        chatTurns = [];
+        await loadAgentSession();
+      } catch (e) {
+        $("chatLog").innerHTML = `<div class="chat-hint">新对话失败: ${e.message}</div>`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function mergeSelectedSessions() {
+      if (busy) return;
+      const ids = Array.from($("sessionHistoryPanel").querySelectorAll("input[type=checkbox]:checked"))
+        .map((el) => el.value);
+      if (!ids.length) return;
+      setBusy(true);
+      try {
+        await api("/api/agent/session/merge", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sourceSessionIds: ids }),
+        });
+        await loadAgentSession();
+      } catch (e) {
+        renderChatLog();
+        const el = $("chatLog");
+        const err = document.createElement("div");
+        err.className = "chat-hint";
+        err.textContent = "合并失败: " + e.message;
+        el.appendChild(err);
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function sendChat() {
+      const msg = $("composer").value.trim();
+      if (!msg || busy) return;
+      setDockExpanded(true);
+      $("composer").value = "";
+      chatTurns.push({ role: "user", content: msg });
+      setBusy(true);
+      renderChatLog("thinking");
+      try {
+        const res = await api("/api/agent/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: msg }),
+        });
+        if (res.error) {
+          chatTurns.pop();
+          renderChatLog();
+          const el = $("chatLog");
+          el.innerHTML = `<div class="chat-hint">${res.error}</div>`;
+        } else {
+          chatTurns.push({ role: "assistant", content: res.reply || "(无回复)" });
+          renderChatLog();
+          await loadAgentSession();
+        }
+        await refresh();
+      } catch (e) {
+        chatTurns.pop();
+        renderChatLog();
+        const el = $("chatLog");
+        el.innerHTML = `<div class="chat-hint">错误: ${e.message}</div>`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    function dockSubmit() {
+      if (dockMode === "plan") startPlan();
+      else sendChat();
+    }
+
+    $("btnDockSend").onclick = dockSubmit;
+
+    function renderPlan(run) {
+      if (!run) return;
+      const st = run.state || "";
+      $("planMeta").textContent = `run ${run.id} · ${st}` + (run.error ? ` · ${run.error}` : "") + (run.summary ? ` · ${run.summary}` : "");
+      const tb = $("planTable").querySelector("tbody");
+      tb.innerHTML = "";
+      const nodes = (run.graph && run.graph.nodes) || [];
+      nodes.forEach((n) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${n.id}</td><td>${n.title || ""}</td><td>${n.state || ""}</td>`;
+        tb.appendChild(tr);
+      });
+      const awaitConfirm = st === "awaiting_confirm";
+      $("btnPlanConfirm").disabled = busy || !awaitConfirm;
+      $("btnPlanReplan").disabled = busy || !awaitConfirm;
+      $("btnPlanCancel").disabled = busy || ["completed", "cancelled", "error"].includes(st);
+      $("st0").className = st === "completed" ? "step done" : ["planning", "executing", "awaiting_confirm", "replanning"].includes(st) ? "step active" : "step";
+      $("st0t").textContent = st === "completed" ? "完成" : st === "awaiting_confirm" ? "待确认" : st || "Plan";
+      updateUcHeadSummary("uc0");
+      if (["completed", "cancelled", "error"].includes(st) && planPollTimer) {
+        clearInterval(planPollTimer);
+        planPollTimer = null;
+      }
+    }
+
+    async function planCall(action, extra = {}) {
+      const body = { action, ...extra };
+      const res = await api("/api/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (res.error) throw new Error(res.error);
+      return res.run;
+    }
+
+    async function pollPlan() {
+      if (!planRunId) return;
+      try {
+        const run = await planCall("status", { runId: planRunId });
+        renderPlan(run);
+        if (run.summary) $("logPre").textContent = "[Plan 完成]\n" + run.summary;
+        await refresh();
+      } catch (e) {
+        $("planMeta").textContent = "轮询失败: " + e.message;
+      }
+    }
+
+    function startPlanPoll() {
+      if (planPollTimer) clearInterval(planPollTimer);
+      planPollTimer = setInterval(pollPlan, 2000);
+      pollPlan();
+    }
+
+    async function startPlan() {
+      const goal = $("composer").value.trim();
+      if (!goal || busy) return;
+      setDockExpanded(true);
+      setBusy(true);
+      $("planMeta").textContent = "规划中…";
+      $("chatLog").innerHTML = `<div class="chat-hint">[Plan] 提交目标…\n${goal.replace(/</g, "&lt;")}</div>`;
+      scrollChatLog();
+      try {
+        const run = await planCall("create", { goal });
+        planRunId = run.id;
+        renderPlan(run);
+        $("logPre").textContent = "[Plan] 已创建 " + run.id + "，状态: " + run.state;
+        startPlanPoll();
+      } catch (e) {
+        $("planMeta").textContent = "失败: " + e.message;
+        $("logPre").textContent = "Plan 错误: " + e.message;
+        $("chatLog").innerHTML = `<div class="chat-hint">Plan 错误: ${e.message.replace(/</g, "&lt;")}</div>`;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function planConfirm() {
+      if (!planRunId || busy) return;
+      setBusy(true);
+      try {
+        const run = await planCall("confirm", { runId: planRunId });
+        renderPlan(run);
+        $("logPre").textContent = "[Plan] 执行中…";
+        startPlanPoll();
+      } catch (e) {
+        $("logPre").textContent = "确认失败: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function planReplan() {
+      if (!planRunId || busy) return;
+      setBusy(true);
+      try {
+        const run = await planCall("replan", { runId: planRunId });
+        renderPlan(run);
+        startPlanPoll();
+      } catch (e) {
+        $("logPre").textContent = "重规划失败: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function planCancel() {
+      if (!planRunId || busy) return;
+      setBusy(true);
+      try {
+        const run = await planCall("cancel", { runId: planRunId });
+        renderPlan(run);
+        if (planPollTimer) { clearInterval(planPollTimer); planPollTimer = null; }
+      } catch (e) {
+        $("logPre").textContent = "取消失败: " + e.message;
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    $("btnPlanConfirm").onclick = planConfirm;
+    $("btnPlanReplan").onclick = planReplan;
+    $("btnPlanCancel").onclick = planCancel;
+    $("btnWorkshopLock").onclick = lockWorkshopStrategy;
+    $("btnWorkshopClear").onclick = clearWorkshop;
+    $("btnNewSession").onclick = newAgentSession;
+    $("btnSessionHistory").onclick = toggleSessionHistory;
+    $("btnMergeSessions").onclick = mergeSelectedSessions;
+
+    document.querySelectorAll(".dock-tab").forEach((btn) => {
+      btn.onclick = () => setDockMode(btn.dataset.mode);
+    });
+    $("btnDockCollapse").onclick = () => setDockExpanded(false);
+    $("agentDockBackdrop").onclick = () => setDockExpanded(false);
+    $("composer").addEventListener("focus", () => {
+      if (!isDockExpanded()) setDockExpanded(true, false);
+    });
+    $("composer").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        dockSubmit();
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      const tag = document.activeElement && document.activeElement.tagName;
+      const typing = tag === "INPUT" || tag === "TEXTAREA";
+      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        focusComposer();
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        focusComposer();
+      }
+    });
+
+    window.addEventListener("resize", syncDockPadding);
+    try {
+      if (localStorage.getItem(DOCK_STORAGE_KEY) === "1") setDockExpanded(true, false);
+    } catch (_) {}
+    setDockMode("chat");
+    syncDockPadding();
+    initUcCollapse();
+    initWorkshopChips("wsChipsMain");
+    initWorkshopChips("wsChipsDock");
+    loadWorkshopCapabilities().then(() => restoreWorkshopDraft());
+    loadAgentSession();
+    refresh();
+  </script>
+</body>
+</html>

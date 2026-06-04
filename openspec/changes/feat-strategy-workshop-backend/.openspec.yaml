@@ -1,0 +1,12 @@
+name: feat-strategy-workshop-backend
+title: 策略工坊后台（引擎能力注册）
+description: EngineRegistry + StrategyCompiler + Agent Tools + workshop API
+status: done
+dependencies: []
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done

@@ -1,0 +1,77 @@
+//| mill-version: 1.1.2
+package build
+
+import mill.*
+import mill.api.BuildCtx
+import scalalib.*
+
+val crquantVersion = "0.1.0"
+
+def cragentDir(name: String): os.Path = BuildCtx.workspaceRoot / "cragent" / name
+
+trait CrAgentScalaModule extends ScalaModule:
+  def scalaVersion = "3.8.3"
+  def scalacOptions = Seq("-deprecation", "-feature")
+
+// ==================== cr-agent（自 ~/source/cr-agent 迁入） ====================
+
+object cragentCore extends CrAgentScalaModule:
+  def moduleDir = cragentDir("core")
+  def mvnDeps = Seq(
+    mvn"io.circe::circe-core:0.14.10",
+    mvn"io.circe::circe-generic:0.14.10",
+    mvn"io.circe::circe-parser:0.14.10",
+    mvn"com.softwaremill.sttp.client3::core:3.9.7",
+    mvn"com.softwaremill.sttp.client3::circe:3.9.7",
+    mvn"com.softwaremill.sttp.client3::async-http-client-backend-future:3.9.7",
+    mvn"org.scala-lang.modules::scala-java8-compat:1.0.2",
+  )
+  object test extends ScalaTests with TestModule.ScalaTest:
+    def mvnDeps = Seq(mvn"org.scalatest::scalatest:3.2.19")
+
+object cragentSession extends CrAgentScalaModule:
+  def moduleDir = cragentDir("session")
+  def moduleDeps = Seq(cragentCore)
+  object test extends ScalaTests with TestModule.ScalaTest:
+    def mvnDeps = Seq(mvn"org.scalatest::scalatest:3.2.19")
+
+object cragentGraph extends CrAgentScalaModule:
+  def moduleDir = cragentDir("graph")
+  def moduleDeps = Seq(cragentCore)
+  object test extends ScalaTests with TestModule.ScalaTest:
+    def mvnDeps = Seq(mvn"org.scalatest::scalatest:3.2.19")
+
+object cragentRunsvc extends CrAgentScalaModule:
+  def moduleDir = cragentDir("runsvc")
+  def moduleDeps = Seq(cragentCore, cragentGraph)
+  object test extends ScalaTests with TestModule.ScalaTest:
+    def mvnDeps = Seq(mvn"org.scalatest::scalatest:3.2.19")
+
+object cragentServermod extends CrAgentScalaModule:
+  def moduleDir = cragentDir("servermod")
+  def moduleDeps = Seq(cragentCore, cragentRunsvc, cragentSession)
+  def mvnDeps = Seq(
+    mvn"org.apache.pekko::pekko-http:1.1.0",
+    mvn"org.apache.pekko::pekko-stream:1.1.1",
+    mvn"org.apache.pekko::pekko-actor:1.1.1",
+  )
+  object test extends ScalaTests with TestModule.ScalaTest:
+    def mvnDeps = Seq(mvn"org.scalatest::scalatest:3.2.19")
+
+object cragentCli extends CrAgentScalaModule:
+  def moduleDir = cragentDir("cli")
+  def moduleDeps = Seq(cragentCore, cragentSession, cragentGraph, cragentRunsvc, cragentServermod)
+  def mainClass = Some("cragent.cli.Main")
+
+// ==================== crquant 量化 ====================
+
+object crquant extends ScalaModule:
+  def scalaVersion = "3.8.3"
+  def moduleDeps = Seq(cragentCore, cragentSession, cragentGraph, cragentRunsvc)
+  def mainClass = Some("examples.HelloQuant")
+  def mvnDeps = Seq(mvn"org.scalanlp::breeze:2.1.0")
+  object test extends ScalaTests:
+    def mvnDeps = Seq(mvn"org.scalameta::munit:1.1.0")
+    def testFramework = "munit.Framework"
+
+def crquantVersionValue = crquantVersion

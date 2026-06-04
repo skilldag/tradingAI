@@ -1,0 +1,13 @@
+name: feat-phase6-live
+title: Phase 6 模拟实盘接入
+description: Tick 行情、Paper 撮合、风控、LiveEngine；WebSocket 接口占位
+status: done
+dependencies:
+  - feat-phase5-dsl
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
