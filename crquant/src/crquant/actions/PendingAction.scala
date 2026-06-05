@@ -3,7 +3,7 @@ package crquant.actions
 import java.time.Instant
 
 enum PendingKind:
-  case InitPool, SaveWatchlist, FetchQfq, Scan
+  case InitPool, SaveWatchlist, Scan
 
 final case class PendingAction(
     id: String,

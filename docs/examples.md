@@ -11,6 +11,8 @@
 | DslDemo | `mill crquant.runMain examples.DslDemo` |
 | LivePaperDemo | `mill crquant.runMain examples.LivePaperDemo` |
 | BenchmarkDemo | `mill crquant.runMain examples.BenchmarkDemo` |
+| MyCsvBacktest | `mill crquant.runMain examples.MyCsvBacktest 600519`（直读 Qlib bin） |
+| StockSelectionScan | `mill crquant.runMain examples.StockSelectionScan 5` |
 
 ## 内置策略
 - `SmaCross(fast, slow, size)` — 双均线多头

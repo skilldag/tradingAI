@@ -7,7 +7,7 @@ object StrategyCompiler:
 
   final case class Uc2Params(topK: Int, factorId: String, lookbackDays: Int, asOf: String = "")
 
-  final case class Uc3Params(topK: Int)
+  final case class Uc3Params(topK: Int, lookbackDays: Int)
 
   final case class Uc4Params(symbol: String, fast: Int, slow: Int, size: Int)
 
@@ -29,7 +29,7 @@ object StrategyCompiler:
     val datBlock = validateData(pool)
     val blocks   = List(selBlock, timBlock, datBlock)
     val uc2      = if selBlock.ok then spec.selection.map(toUc2) else None
-    val uc3      = if selBlock.ok && datBlock.ok then spec.selection.map(s => Uc3Params(s.topK)) else None
+    val uc3      = if selBlock.ok && datBlock.ok then spec.selection.map(s => Uc3Params(s.topK, s.params.getOrElse("lookbackDays", 20))) else None
     val uc4      = if timBlock.ok then spec.timing.map(toUc4) else None
     CompiledStrategy(spec, blocks, uc2, uc3, uc4, summarize(spec, blocks))
 
@@ -37,7 +37,7 @@ object StrategyCompiler:
     val c = compile(spec, pool)
     val bs = c.blocks.map(b => s"""{"id":"${b.id}","label":"${esc(b.label)}","ok":${b.ok},"message":"${esc(b.message)}"}""").mkString(",")
     val u2 = c.uc2.map(u => s"""{"topK":${u.topK},"factorId":"${u.factorId}","lookbackDays":${u.lookbackDays},"asOf":"${esc(u.asOf)}"}""").getOrElse("null")
-    val u3 = c.uc3.map(u => s"""{"topK":${u.topK}}""").getOrElse("null")
+    val u3 = c.uc3.map(u => s"""{"topK":${u.topK},"lookbackDays":${u.lookbackDays}}""").getOrElse("null")
     val u4 = c.uc4.map(u => s"""{"symbol":"${esc(u.symbol)}","fast":${u.fast},"slow":${u.slow},"size":${u.size}}""").getOrElse("null")
     s"""{"compilable":${c.compilable},"blocks":[$bs],"uc2":$u2,"uc3":$u3,"uc4":$u4,"summary":"${esc(c.summary)}"}"""
 
@@ -75,7 +75,7 @@ object StrategyCompiler:
     if pool.symbols.isEmpty then
       BlockStatus("data", "数据就绪", ok = false, message = "watchlist 为空，先 UC0/UC1 建池")
     else
-      val okN = pool.symbols.count(_.hasQfq)
+      val okN = pool.symbols.count(_.ready)
       val need = 2
       if okN >= need && okN == pool.symbols.size then
         BlockStatus("data", "数据就绪", ok = true, message = s"全 ${pool.symbols.size} 只有 qfq")

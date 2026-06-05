@@ -3,23 +3,34 @@
 ## 模块
 | 包 | 职责 |
 |----|------|
-| `crquant.data` | Bar/Tick/TimeSeries/DataLoader |
-| `crquant.metrics` | 收益、夏普、回撤 |
-| `crquant.indicators` | SMA/EMA/RSI/MACD/布林带/ATR |
+| `crquant.data` | Bar/TimeSeries/DataHub/FactorExpr |
+| `crquant.data.qlib` | Qlib bin 读取与元数据扫描 |
+| `crquant.data.provider` | QlibFieldStore / CalendarIndex |
+| `crquant.selection` | 横截面选股 |
 | `crquant.backtest` | Broker/Cerebro/Strategy |
-| `crquant.optimize` | 并行回测、参数网格 |
-| `crquant.dsl` | `def_strategy` 宏 |
-| `crquant.live` | tick 行情、LiveEngine、风控 |
+| `crquant.ui` | LocalUiServer + UC0–UC4 + 研究页 |
+| `crquant.research` | ResearchStore · run/curve JSON |
 
-## 撮合语义
-- **回测**：挂单在下一根 K 线 `open` 成交（`fillAtOpen`）
-- **模拟实盘**：挂单在当前 `tick` 价成交（`fillAtTick`）
+## 数据路径（唯一产品源）
+
+```text
+QLIB_DATA_ROOT (默认 ~/Downloads/qlib_bin)
+  → DataHub.bars / loadMany / evalCross
+  → 选股/回测
+```
+
+配置：`data/config.json`（可选）、`data/universe/watchlist.txt`、`data/research/**`（研究 run/曲线/笔记，UC3 回测自动写入）
+
+股票池来源（UC2 选股）：
+- `watchlist`：手工列表（默认）
+- `instruments/{index}.txt`：如 `csi300`，按 `asOf` 过滤指数成分（PIT）
+
+API：`GET /api/data/dashboard` · `GET /api/research/runs` · `GET/PATCH/DELETE /api/research/runs/{id}` · `GET .../curve`
+
+UI：`/research` — 研究历史、净值曲线、笔记
 
 ## 依赖
-- Scala 3.8.3, Mill 1.1.2, breeze 2.1.0
+Scala 3.8.3, Mill 1.1.2, breeze 2.1.0
 
 ## 版本
 `io.crquant::crquant:0.1.0`
-
-## 示例入口
-见 `docs/examples.md`

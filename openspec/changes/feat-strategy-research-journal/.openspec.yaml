@@ -1,0 +1,15 @@
+name: feat-strategy-research-journal
+title: UC2.5 策略研究记录
+description: scan/backtest 自动存档；参数/指标/净值曲线/笔记；Agent session 链接
+status: pending
+dependencies:
+  - feat-instrument-universe
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

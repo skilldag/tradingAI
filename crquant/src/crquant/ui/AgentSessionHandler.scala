@@ -18,6 +18,9 @@ final class AgentSessionHandler extends HttpHandler:
       case "/api/agent/session/merge" =>
         if ex.getRequestMethod != "POST" then methodNotAllowed(ex)
         else handleMerge(ex)
+      case "/api/agent/session/activate" =>
+        if ex.getRequestMethod != "POST" then methodNotAllowed(ex)
+        else handleActivate(ex)
       case _ =>
         LocalUiServer.respondJson(ex, 404, """{"error":"not found"}""")
 
@@ -28,6 +31,14 @@ final class AgentSessionHandler extends HttpHandler:
       LocalUiServer.respondJson(ex, 400, """{"error":"sourceSessionIds required"}""")
     else
       LocalUiServer.respondJson(ex, 200, AgentSessionJson.mergeJson(AgentSessionHolder.store, ids))
+
+  private def handleActivate(ex: HttpExchange): Unit =
+    val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
+    val id   = parse(body).flatMap(_.hcursor.get[String]("sessionId")).getOrElse("")
+    if id.isBlank then
+      LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"sessionId required"}""")
+    else
+      LocalUiServer.respondJson(ex, 200, ResearchBackend.activateSessionJson(id))
 
   private def methodNotAllowed(ex: HttpExchange): Unit =
     LocalUiServer.respondJson(ex, 405, """{"error":"method not allowed"}""")

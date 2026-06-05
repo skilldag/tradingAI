@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>crquant 控制台</title>
+  <link rel="stylesheet" href="/assets/nav.css" />
   <style>
     :root {
       --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
@@ -13,7 +14,7 @@
     * { box-sizing: border-box; }
     body {
       font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
-      margin: 0; padding: 1.5rem 1.5rem calc(1.5rem + var(--dock-collapsed-h) + env(safe-area-inset-bottom, 0px));
+      margin: 0 auto; padding: 0 1.5rem calc(1.5rem + var(--dock-collapsed-h) + env(safe-area-inset-bottom, 0px));
       line-height: 1.5; max-width: 960px;
     }
     h1 { font-size: 1.35rem; margin: 0 0 0.25rem; }
@@ -59,6 +60,7 @@
     .hint { font-size: 0.82rem; color: var(--warn); margin-top: 0.35rem; }
     #pendingBar { background: #2a2410; border: 1px solid var(--warn); border-radius: 8px; padding: 0.65rem 0.85rem; margin-bottom: 1rem; font-size: 0.88rem; }
     #pendingBar.hidden { display: none; }
+    #pendingBar.flash-highlight { animation: ucFlash 1.2s ease 2; }
     .pending-item { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.35rem; }
 
     #agentDockBackdrop {
@@ -158,11 +160,17 @@
     body.dock-expanded #wsChipsDock.show { display: flex; }
     #uc2.flash-highlight { animation: ucFlash 2s ease; }
     @keyframes ucFlash { 0%, 100% { box-shadow: none; } 50% { box-shadow: 0 0 0 3px var(--accent); } }
+    #uc3ChartWrap { display: none; margin-top: 0.75rem; }
+    #uc3ChartWrap.visible { display: block; }
+    #uc3EquityChart { width: 100%; height: 220px; background: #0f1419; border-radius: 8px; border: 1px solid #2a3548; }
+    #uc3ChartMeta { font-size: 0.82rem; color: var(--muted); margin: 0.35rem 0; }
   </style>
+  <script src="/assets/equity-chart.js" defer></script>
+  <script src="/assets/nav.js" defer></script>
 </head>
 <body>
   <div id="appMain">
-  <h1>crquant · 用例驱动控制台</h1>
+  <h1>用例驱动控制台</h1>
   <p class="sub">
     按顺序完成下面步骤即可走通量化流程。
     数据目录：<code id="dataRoot">…</code>
@@ -170,7 +178,7 @@
   </p>
 
   <div id="pendingBar" class="hidden">
-    <strong>待确认操作</strong>
+    <strong>待确认操作</strong> — 点「运行选股」后还需在此点 <strong>确认</strong> 才会真正执行
     <div id="pendingList"></div>
   </div>
 
@@ -235,15 +243,16 @@
       <span class="uc-head-summary" id="uc1summary"></span>
     </div>
     <div class="uc-body">
-    <p class="goal">目标：股票池里每只股票都有前复权日线（qfq），否则不能选股。</p>
+    <p class="goal">目标：股票池里每只股票在 Qlib bin 中可读，否则不能选股。</p>
     <p class="sub" style="margin:0"><code>data/universe/watchlist.txt</code></p>
-    <table id="poolTable"><thead><tr><th>代码</th><th>qfq</th></tr></thead><tbody></tbody></table>
+    <table id="poolTable"><thead><tr><th>代码</th><th>Qlib</th></tr></thead><tbody></tbody></table>
     <div class="row">
       <button type="button" class="secondary" id="btnInitPool">① 初始化股票池</button>
-      <label>单票拉数 <input type="text" id="symbol" value="000001" style="width:5rem" /></label>
-      <button type="button" id="btnFetch">② 拉 qfq（东财）</button>
+      <button type="button" id="btnCheckData">② 检查 Qlib 覆盖</button>
+      <a href="/data" style="font-size:0.88rem;margin-left:0.25rem">数据总览 →</a>
+      <label style="margin-left:0.5rem">单票代码 <input type="text" id="symbol" value="000001" style="width:5rem" /></label>
     </div>
-    <p class="hint" id="uc1hint">先点「初始化」，再对缺 qfq 的代码逐只拉数，或终端跑 <code>./scripts/fetch-watchlist-qfq.sh</code></p>
+    <p class="hint" id="uc1hint">数据源：本地 <code>qlib_bin</code>（<code>QLIB_DATA_ROOT</code>），引擎直读 bin，无需导入 CSV。缺数据时到 <a href="/data">/data</a> 查看覆盖。</p>
     </div>
   </section>
 
@@ -257,9 +266,19 @@
     <p class="goal">目标：按动量排出 Top K，得到今日候选清单（CSV）。</p>
     <div class="row">
       <label>Top K <input type="number" id="topK" value="5" min="1" max="20" style="width:4rem" /></label>
+      <label>动量回看 <input type="number" id="lookbackDays" value="20" min="5" max="252" style="width:4rem" title="lookback 交易日" /></label>
+      <label>股票池
+        <select id="pool" style="min-width:7rem">
+          <option value="watchlist">watchlist</option>
+          <option value="csi300">csi300</option>
+          <option value="csi500">csi500</option>
+          <option value="csi1000">csi1000</option>
+        </select>
+      </label>
       <label>日期 <input type="text" id="asOf" placeholder="YYYYMMDD 可空" style="width:8rem" /></label>
       <button type="button" id="btnScan" disabled>运行选股排名</button>
     </div>
+    <p class="hint" id="uc2actionHint">选股需先 UC1 至少 2 只有数据，或选择 csi300 等指数池。</p>
     <p class="sub" style="margin:0.5rem 0 0" id="selMeta">暂无结果</p>
     <table id="selTable"><thead><tr><th>名次</th><th>代码</th><th>得分</th></tr></thead><tbody></tbody></table>
     </div>
@@ -276,7 +295,14 @@
     <div class="row">
       <button type="button" id="btnBacktest" disabled>运行组合回测</button>
     </div>
-    <p class="hint">依赖 UC1 数据；结果在下方日志。</p>
+    <p class="hint" id="uc3actionHint">回测直接执行（无需黄条确认）。指数池较慢，请等 1–5 分钟，看下方「运行日志」。</p>
+    <div id="uc3ChartWrap">
+      <p class="meta" id="uc3ChartMeta">净值曲线</p>
+      <canvas id="uc3EquityChart" width="920" height="220"></canvas>
+      <div class="row" style="margin-top:0.4rem">
+        <a href="/research" id="uc3ResearchLink">在研究页对比 / 写笔记 →</a>
+      </div>
+    </div>
     </div>
   </section>
 
@@ -587,6 +613,7 @@
       const v = workshopState.validation;
       if (!v || !v.compilable || !v.uc2) return;
       $("topK").value = v.uc2.topK;
+      if (v.uc2.lookbackDays) $("lookbackDays").value = v.uc2.lookbackDays;
       try {
         localStorage.setItem(WORKSHOP_STORAGE_KEY, JSON.stringify({ spec: workshopState.spec, locked: true }));
       } catch (_) {}
@@ -597,7 +624,7 @@
       uc2.classList.add("flash-highlight");
       uc2.scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(() => uc2.classList.remove("flash-highlight"), 2000);
-      $("logPre").textContent = `[策略工坊] 已预填 UC2 TopK=${v.uc2.topK}。请手动点「运行选股排名」验证。`;
+      $("logPre").textContent = `[策略工坊] 已预填 UC2 TopK=${v.uc2.topK} lookback=${v.uc2.lookbackDays}。请手动点「运行选股排名」或 UC3 回测。`;
     }
 
     function clearWorkshop() {
@@ -647,22 +674,38 @@
 
     function poolReady(s) {
       if (!s.pool.length) return false;
-      const ok = s.pool.filter((r) => r.hasQfq).length;
+      const ok = s.pool.filter((r) => r.ready).length;
       return ok >= 2 && ok === s.pool.length;
     }
 
+    function instrumentPoolSelected() {
+      const p = $("pool") && $("pool").value;
+      return p && p !== "watchlist";
+    }
+
     function poolPartial(s) {
-      return s.pool.filter((r) => r.hasQfq).length >= 2;
+      return s.pool.filter((r) => r.ready).length >= 2;
+    }
+
+    function canRunSelection() {
+      return state && (poolPartial(state) || instrumentPoolSelected());
     }
 
     function updateGates() {
       if (!state) return;
       const ready = poolReady(state);
-      const partial = poolPartial(state);
+      const partial = canRunSelection();
       $("btnScan").disabled = busy || !partial;
       $("btnScan").dataset.locked = partial ? "0" : "1";
       $("btnBacktest").disabled = busy || !partial;
       $("btnBacktest").dataset.locked = partial ? "0" : "1";
+      if (instrumentPoolSelected() && !poolPartial(state)) {
+        $("uc2actionHint").textContent = `已选指数池「${$("pool").value}」，可直接运行（不依赖 watchlist 数量）。`;
+      } else if (!partial) {
+        $("uc2actionHint").textContent = "请先 UC0/UC1：watchlist 至少 2 只有 Qlib 数据，或改选 csi300 等指数池。";
+      } else {
+        $("uc2actionHint").textContent = "选股会出现在上方黄条，需点「确认」才执行；回测无需确认。";
+      }
       $("uc2").classList.toggle("blocked", !partial);
       $("uc3").classList.toggle("blocked", !partial);
       $("uc1").classList.toggle("ready", ready);
@@ -678,6 +721,19 @@
       $("st2t").textContent = hasSel ? "有结果" : "待执行";
       if (hasSel) { $("uc2").classList.add("ready"); }
       updateUcHeadSummaries();
+    }
+
+    function flashPendingBar() {
+      const bar = $("pendingBar");
+      bar.classList.remove("flash-highlight");
+      void bar.offsetWidth;
+      bar.classList.add("flash-highlight");
+      bar.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+
+    function scrollToLog() {
+      const sec = $("logPre") && $("logPre").closest("section");
+      if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
 
     function renderPending(items) {
@@ -712,8 +768,8 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ pendingId: id }),
         });
-        $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + res.output;
-        await refresh();
+        $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + (res.output || "");
+        if (!res.ok) await refresh();
       } catch (e) {
         $("logPre").textContent = "确认失败: " + e.message;
       } finally {
@@ -741,7 +797,7 @@
       tb.innerHTML = "";
       s.pool.forEach((row) => {
         const tr = document.createElement("tr");
-        tr.innerHTML = `<td>${row.symbol}</td><td class="${row.hasQfq ? "ok" : "miss"}">${row.hasQfq ? "有" : "缺"}</td>`;
+        tr.innerHTML = `<td>${row.symbol}</td><td class="${row.ready ? "ok" : "miss"}">${row.ready ? "有" : "缺"}</td>`;
         tb.appendChild(tr);
       });
       const sel = s.latestSelection;
@@ -771,34 +827,94 @@
       }
     }
 
+    function parseResearchRunId(text) {
+      const m = /research run:\s*(run_[a-f0-9]+)/i.exec(text || "");
+      return m ? m[1] : null;
+    }
+
+    async function showBacktestChart(runId) {
+      const wrap = $("uc3ChartWrap");
+      if (!runId || !window.CrqEquityChart) {
+        wrap.classList.remove("visible");
+        return;
+      }
+      try {
+        const [curveRes, runRes] = await Promise.all([
+          api(`/api/research/runs/${runId}/curve`),
+          api(`/api/research/runs/${runId}`),
+        ]);
+        if (!curveRes.ok || !curveRes.curve || !curveRes.curve.values) {
+          wrap.classList.remove("visible");
+          return;
+        }
+        const st = runRes.ok && runRes.run && runRes.run.stats ? runRes.run.stats : {};
+        const p = runRes.ok && runRes.run && runRes.run.params ? runRes.run.params : {};
+        const ret = st.totalReturn != null ? (st.totalReturn * 100).toFixed(2) + "%" : "—";
+        const dd = st.maxDrawdown != null ? (st.maxDrawdown * 100).toFixed(2) + "%" : "—";
+        $("uc3ChartMeta").textContent =
+          `净值曲线 · pool=${p.pool || "?"} lookback=${p.lookbackDays ?? "?"} · 总收益 ${ret} · 最大回撤 ${dd} · ${runId}`;
+        window.CrqEquityChart.draw($("uc3EquityChart"), curveRes.curve.values, {
+          dates: curveRes.curve.dates,
+          label: "账户净值（随时间）",
+        });
+        wrap.classList.add("visible");
+        wrap.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      } catch (_) {
+        wrap.classList.remove("visible");
+      }
+    }
+
     async function run(action, extra = {}) {
       if (busy) return;
+      if ((action === "scan" || action === "backtest") && !canRunSelection()) {
+        $("logPre").textContent = "[提示] 无法运行：watchlist 数据不足。请 UC1 检查数据，或选择 csi300 指数池。";
+        scrollToLog();
+        return;
+      }
       setBusy(true);
-      $("logPre").textContent = "运行中…\n";
+      const pool = $("pool") && $("pool").value;
+      const slowPool = pool && pool !== "watchlist";
+      $("logPre").textContent = action === "backtest" && slowPool
+        ? `运行中… 指数池 ${pool} 回测较慢，请耐心等待（1–5 分钟），勿重复点击。\n`
+        : action === "scan"
+          ? "已提交… 请在上方黄条点「确认」后才会真正选股。\n"
+          : "运行中…\n";
+      scrollToLog();
       try {
-        const body = { action, topK: Number($("topK").value) || 5, ...extra };
+        const body = { action, topK: Number($("topK").value) || 5, lookbackDays: Number($("lookbackDays").value) || 20, ...extra };
         if ($("asOf").value.trim()) body.asOf = $("asOf").value.trim();
+        if ($("pool") && $("pool").value && $("pool").value !== "watchlist") body.pool = $("pool").value;
         const res = await api("/api/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(body),
         });
         if (res.pending) {
-          $("logPre").textContent = "[待确认]\n" + (res.output || res.summary);
+          $("logPre").textContent = "[待确认] 请到页面顶部黄条点「确认」\n" + (res.output || res.summary || "");
+          flashPendingBar();
         } else {
-          $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + res.output;
+          $("logPre").textContent = (res.ok ? "[完成]\n" : "[失败]\n") + (res.output || res.error || "");
+          scrollToLog();
+          if (action === "backtest" && res.ok) {
+            const runId = parseResearchRunId(res.output);
+            await showBacktestChart(runId);
+          }
         }
         await refresh();
+        if (res.pending) flashPendingBar();
       } catch (e) {
         $("logPre").textContent = "错误: " + e.message;
+        scrollToLog();
       } finally {
         setBusy(false);
       }
     }
 
+    if ($("pool")) $("pool").onchange = () => updateGates();
+
     $("btnRefresh").onclick = refresh;
     $("btnInitPool").onclick = () => run("init_pool");
-    $("btnFetch").onclick = () => run("fetch", { symbol: $("symbol").value.trim() });
+    $("btnCheckData").onclick = () => run("check_data");
     $("btnScan").onclick = () => run("scan");
     $("btnBacktest").onclick = () => run("backtest");
     $("btnMyBt").onclick = () => run("mybacktest", { symbol: $("symbol").value.trim() });
@@ -1223,7 +1339,16 @@
     initWorkshopChips("wsChipsDock");
     loadWorkshopCapabilities().then(() => restoreWorkshopDraft());
     loadAgentSession();
-    refresh();
+    refresh().then(() => loadLatestBacktestChart());
+
+    async function loadLatestBacktestChart() {
+      try {
+        const runs = await api("/api/research/runs");
+        if (!Array.isArray(runs)) return;
+        const latest = runs.find((r) => r.kind === "backtest" && r.stats);
+        if (latest) await showBacktestChart(latest.id);
+      } catch (_) {}
+    }
   </script>
 </body>
 </html>

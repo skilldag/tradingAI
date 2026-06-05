@@ -1,7 +1,6 @@
 package examples
 
-import crquant.data.DataCatalog
-import crquant.selection.SelectionRunner
+import crquant.selection.{PoolSource, SelectionRunner}
 import java.nio.file.Path
 import java.time.{LocalDate, ZoneOffset}
 import java.time.format.DateTimeFormatter
@@ -14,13 +13,16 @@ object StockSelectionScan:
   def main(args: Array[String]): Unit =
     val topK   = args.headOption.flatMap(_.toIntOption).getOrElse(5)
     val asOf   = args.lift(1).map(d => LocalDate.parse(d, Ymd).atStartOfDay(ZoneOffset.UTC).toInstant)
+    val pool   = args.lift(2).getOrElse("watchlist")
     val wlPath = Path.of("data/universe/watchlist.txt")
+    val source = PoolSource.fromString(pool, wlPath)
 
-    val result = SelectionRunner.run(wlPath, asOf, topK)
+    val result = SelectionRunner.runSource(source, asOf, topK, lookback = 20, dataRoot = crquant.data.DataHub.defaultDataRoot)
     val out    = SelectionRunner.selectionCsvPath(result)
     SelectionRunner.writeCsv(result, out)
 
     println("=== crquant: StockSelectionScan ===")
+    println(f"pool:   ${PoolSource.label(source)}")
     println(f"asOf:   ${result.asOf}")
     println(f"factor: ${result.factorName}")
     println(f"topK:   $topK")
@@ -29,5 +31,5 @@ object StockSelectionScan:
         println(f"  $sym  score=${e.score}%.4f")
       }
     }
-    if result.skipped.nonEmpty then println(s"skipped (no qfq): ${result.skipped.mkString(", ")}")
+    if result.skipped.nonEmpty then println(s"skipped (no qlib): ${result.skipped.size} symbols")
     println(f"csv: $out")

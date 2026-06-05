@@ -1,0 +1,15 @@
+name: feat-instrument-universe
+title: Qlib instruments 动态成分池
+description: 从 instruments/*.txt 按 asOf 加载指数成分，替代仅 watchlist 的 UC2 选股池
+status: pending
+dependencies:
+  - feat-qlib-direct-read
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

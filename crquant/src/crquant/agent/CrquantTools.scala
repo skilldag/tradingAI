@@ -17,7 +17,7 @@ object CrquantTools:
     registry.register(new PoolStatusTool(qa))
     registry.register(new ProposeWatchlistTool(qa))
     registry.register(new ProposeInitPoolTool(qa))
-    registry.register(new ProposeFetchTool(qa))
+    registry.register(new WatchlistCoverageTool(qa))
     registry.register(new ProposeScanTool(qa))
     registry.register(new RunPortfolioBacktestTool(qa))
     registry.register(new RunSingleBacktestTool(qa))
@@ -27,7 +27,7 @@ object CrquantTools:
 
 private final class PoolStatusTool(qa: QuantActions) extends Tool:
   def name        = "crquant_pool_status"
-  def description = "Read watchlist symbols and whether qfq CSV exists under data/daily/qfq."
+  def description = "Read watchlist symbols and whether Qlib bin has data for each."
   def parameters  = ToolParameters()
 
   def execute(args: Map[String, Json]): ExecutionResult =
@@ -59,18 +59,14 @@ private final class ProposeInitPoolTool(qa: QuantActions) extends Tool:
     val p = qa.propose(PendingKind.InitPool, Map.empty, "初始化股票池")
     ExecutionResult(success = true, output = s"PENDING:${p.id} ${p.summary}")
 
-private final class ProposeFetchTool(qa: QuantActions) extends Tool:
-  def name        = "crquant_propose_fetch"
-  def description = "Propose fetching qfq daily CSV for one symbol."
-  def parameters  = ToolParameters(
-    properties = Map("symbol" -> ToolParameterProperty("string", "A-share symbol e.g. 000001")),
-    required = List("symbol"),
-  )
+private final class WatchlistCoverageTool(qa: QuantActions) extends Tool:
+  def name        = "crquant_watchlist_coverage"
+  def description = "Check watchlist symbols against local Qlib bin (no import needed)."
+  def parameters  = ToolParameters()
 
   def execute(args: Map[String, Json]): ExecutionResult =
-    val sym = args.get("symbol").flatMap(_.asString).getOrElse("000001")
-    val p   = qa.propose(PendingKind.FetchQfq, Map("symbol" -> sym), s"拉取 $sym qfq")
-    ExecutionResult(success = true, output = s"PENDING:${p.id} ${p.summary}")
+    val r = QuantActions.watchlistCoverageJson(qa.root)
+    ExecutionResult(success = r.ok, output = r.output)
 
 private final class ProposeScanTool(qa: QuantActions) extends Tool:
   def name        = "crquant_propose_scan"
@@ -79,6 +75,7 @@ private final class ProposeScanTool(qa: QuantActions) extends Tool:
     properties = Map(
       "topK" -> ToolParameterProperty("string", "Top K symbols"),
       "asOf" -> ToolParameterProperty("string", "YYYYMMDD optional"),
+      "pool" -> ToolParameterProperty("string", "watchlist or csi300/csi500/csi1000"),
     ),
     required = List("topK"),
   )
@@ -86,7 +83,12 @@ private final class ProposeScanTool(qa: QuantActions) extends Tool:
   def execute(args: Map[String, Json]): ExecutionResult =
     val topK = args.get("topK").flatMap(_.asString).getOrElse("5")
     val asOf = args.get("asOf").flatMap(_.asString).getOrElse("")
-    val p    = qa.propose(PendingKind.Scan, Map("topK" -> topK, "asOf" -> asOf), s"选股 Top$topK")
+    val pool = args.get("pool").flatMap(_.asString).getOrElse("watchlist")
+    val p    = qa.propose(
+      PendingKind.Scan,
+      Map("topK" -> topK, "asOf" -> asOf, "pool" -> pool),
+      s"选股 Top$topK ($pool)"
+    )
     ExecutionResult(success = true, output = s"PENDING:${p.id} ${p.summary}")
 
 // ==================== 即时（stdout） ====================
@@ -95,13 +97,17 @@ private final class RunPortfolioBacktestTool(qa: QuantActions) extends Tool:
   def name        = "crquant_run_portfolio_backtest"
   def description = "Run portfolio backtest for TopK (stdout only)."
   def parameters  = ToolParameters(
-    properties = Map("topK" -> ToolParameterProperty("string", "Top K")),
+    properties = Map(
+      "topK" -> ToolParameterProperty("string", "Top K"),
+      "pool" -> ToolParameterProperty("string", "watchlist or csi300/csi500/csi1000"),
+    ),
     required = List("topK"),
   )
 
   def execute(args: Map[String, Json]): ExecutionResult =
     val topK = args.get("topK").flatMap(_.asString).flatMap(_.toIntOption).getOrElse(5)
-    val r    = qa.runImmediate("backtest", topK, "000001", "")
+    val pool = args.get("pool").flatMap(_.asString).getOrElse("watchlist")
+    val r    = qa.runImmediate("backtest", topK, "000001", "", pool)
     if r.ok then ExecutionResult(success = true, output = r.output)
     else ExecutionResult(success = false, error = Some(r.output))
 

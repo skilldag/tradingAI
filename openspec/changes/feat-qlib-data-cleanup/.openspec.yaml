@@ -1,0 +1,14 @@
+name: feat-qlib-data-cleanup
+title: Qlib 主路径 — 移除在线拉数遗留
+description: 删除 Tushare DataJob、AKTools、东财脚本及对应 UI/API；数据仅经 Qlib 导入到 CSV+manifest
+status: done
+dependencies: []
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

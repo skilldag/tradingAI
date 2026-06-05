@@ -1,0 +1,15 @@
+name: feat-qlib-direct-read
+title: Qlib 直读 — 去 CSV 数据层
+description: 参考 Qlib 分层，引擎直读 qlib_bin；Provider + FactorExpr；一次性移除 CSV/manifest 热路径
+status: pending
+dependencies:
+  - feat-qlib-data-cleanup
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: pending
+  - id: specs
+    status: done

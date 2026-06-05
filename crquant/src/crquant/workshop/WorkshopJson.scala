@@ -1,15 +1,17 @@
 package crquant.workshop
 
 import crquant.actions.QuantActions
-import java.nio.file.{Files, Path}
+import crquant.data.DataHub
+import java.nio.file.Path
 
 /** 解析 workshop API / tool 入参 */
 object WorkshopJson:
 
   def poolFromRoot(root: Path): PoolSnapshot =
     val data = root.resolve("data")
+    val hub  = DataHub.tryLoad(data)
     val syms = QuantActions.readWatchlist(root).map { sym =>
-      PoolSymbol(sym, Files.exists(data.resolve(s"daily/qfq/$sym.csv")))
+      PoolSymbol(sym, hub.exists(_.exists(sym)))
     }
     PoolSnapshot(syms.toList)
 

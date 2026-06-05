@@ -33,6 +33,13 @@ final class SessionStore(dir: String = SessionStore.defaultDir):
     clearActive()
     activeSession.id
 
+  def activateSession(id: String): Boolean =
+    if !tree.sessions.exists(_.id == id) then false
+    else
+      tree = tree.copy(activeSessionId = id)
+      save()
+      true
+
   def listSessions(): List[SessionListEntry] =
     val activeId = tree.activeSessionId
     tree.sessions.sortBy(-_.updatedAt).map { s =>

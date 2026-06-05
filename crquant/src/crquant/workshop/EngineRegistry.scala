@@ -77,7 +77,7 @@ object EngineRegistry:
       ActionCapability("portfolio_backtest", "组合等权回测（stdout）"),
       ActionCapability("single_backtest", "单票 SMA 回测（stdout）"),
     ),
-    dataRequirements = List("data/universe/watchlist.txt", "data/daily/qfq/{symbol}.csv"),
+    dataRequirements = List("QLIB_DATA_ROOT / ~/Downloads/qlib_bin", "data/universe/watchlist.txt"),
   )
 
   def factors: List[FactorCapability]     = capabilities.factors

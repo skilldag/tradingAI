@@ -26,16 +26,15 @@ while true; do
   echo
   echo "========== crquant 菜单 =========="
   echo "  1) 准备股票池 (复制 template-watchlist)"
-  echo "  2) 为股票池拉 qfq 数据 (东财 curl)"
+  echo "  2) 检查 Qlib 覆盖 (watchlist vs qlib_bin)"
   echo "  3) 智能选股排名 (StockSelectionScan)"
   echo "  4) 选股组合回测 (StockSelectionBacktest)"
   echo "  5) 单票均线回测 (MyCsvBacktest)"
-  echo "  6) 拉单只股票 qfq"
-  echo "  7) 打开使用说明 (docs/USAGE-zh.md)"
-  echo "  8) 启动 Web 控制台 (http://127.0.0.1:8765)"
+  echo "  6) 打开使用说明 (docs/USAGE-zh.md)"
+  echo "  7) 启动 Web 控制台 (make run)"
   echo "  0) 退出"
   echo "=================================="
-  read -r -p "请选择 [0-8]: " choice
+  read -r -p "请选择 [0-7]: " choice
 
   case "$choice" in
     1)
@@ -44,8 +43,13 @@ while true; do
       ;;
     2)
       ensure_watchlist
-      chmod +x scripts/fetch-watchlist-qfq.sh 2>/dev/null || true
-      ./scripts/fetch-watchlist-qfq.sh
+      QLIB="${QLIB_DATA_ROOT:-$HOME/Downloads/qlib_bin}"
+      echo "Qlib 源: $QLIB"
+      if [[ ! -d "$QLIB/features" ]]; then
+        echo "错误: Qlib 目录不存在: $QLIB"
+      else
+        echo "引擎直读 bin，无需导入 CSV。打开 /data 页查看覆盖。"
+      fi
       ;;
     3)
       ensure_watchlist
@@ -68,23 +72,14 @@ while true; do
       run_mill examples.MyCsvBacktest "$sym"
       ;;
     6)
-      read -r -p "股票代码: " sym
-      [[ -z "$sym" ]] && echo "已取消" && continue
-      read -r -p "开始 YYYYMMDD [20200101]: " start
-      start="${start:-20200101}"
-      read -r -p "结束 YYYYMMDD [今天]: " end
-      end="${end:-$(date +%Y%m%d)}"
-      ./scripts/fetch-daily-curl.sh "$sym" "$start" "$end"
-      ;;
-    7)
       if command -v open >/dev/null 2>&1; then open "$ROOT/docs/USAGE-zh.md"
       elif command -v xdg-open >/dev/null 2>&1; then xdg-open "$ROOT/docs/USAGE-zh.md"
       else echo "请阅读: $ROOT/docs/USAGE-zh.md"
       fi
       ;;
-    8)
+    7)
       echo "启动后浏览器打开 http://127.0.0.1:8765/ （Ctrl+C 停止）"
-      exec "$ROOT/scripts/crquant-ui.sh"
+      exec make -C "$ROOT" run
       ;;
     0)
       echo "再见。"

@@ -21,4 +21,4 @@ final case class TimingSpec(
 
 final case class PoolSnapshot(symbols: List[PoolSymbol])
 
-final case class PoolSymbol(symbol: String, hasQfq: Boolean)
+final case class PoolSymbol(symbol: String, ready: Boolean)

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>crquant · 数据总览</title>
+  <link rel="stylesheet" href="/assets/nav.css" />
+  <style>
+    :root {
+      --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
+      --accent: #3d8bfd; --ok: #3dd68c; --warn: #f0c14b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
+      margin: 0 auto; padding: 0 1.5rem 2rem; line-height: 1.5; max-width: 1100px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 0; }
+    section.panel { background: var(--card); border-radius: 10px; padding: 1rem 1.1rem; margin-bottom: 1rem; border-left: 4px solid var(--accent); }
+    section.panel h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+    .dash-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.55rem; margin: 0.5rem 0; }
+    .dash-card { background: #0f1419; border: 1px solid #2a3548; border-radius: 8px; padding: 0.55rem 0.65rem; font-size: 0.82rem; }
+    .dash-card .label { color: var(--muted); font-size: 0.75rem; }
+    .dash-card .val { font-weight: 600; margin-top: 0.15rem; word-break: break-all; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin: 0.5rem 0; }
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #2a3548; }
+    .ok { color: var(--ok); } .miss { color: var(--warn); } .partial { color: var(--accent); }
+    .meta { font-size: 0.8rem; color: var(--muted); margin: 0.35rem 0; }
+    .badge { display: inline-block; font-size: 0.72rem; padding: 0.12rem 0.45rem; border-radius: 4px; font-weight: 600; }
+    .badge.present { background: rgba(61,214,140,0.15); color: var(--ok); }
+    .badge.partial { background: rgba(61,139,253,0.15); color: var(--accent); }
+    .badge.missing { background: rgba(240,193,75,0.12); color: var(--warn); }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+    button.secondary { background: #2a3548; }
+    code { font-size: 0.85em; }
+  </style>
+  <script src="/assets/nav.js" defer></script>
+</head>
+<body>
+  <h1>数据总览</h1>
+  <p class="sub" id="dashQlibPath">加载中…</p>
+  <p class="sub">crquant 数据目录：<code id="crquantRoot">…</code></p>
+
+  <section class="panel">
+    <h2>概览</h2>
+    <div class="dash-grid" id="dashCards"></div>
+    <p class="meta" id="dashIndexes"></p>
+  </section>
+
+  <section class="panel">
+    <h2>数据类别</h2>
+    <p class="meta">Qlib 源 vs crquant 已接入；数目来自目录扫描，不加载全部 bin。</p>
+    <table id="dashCategoryTable">
+      <thead>
+        <tr>
+          <th>类别</th>
+          <th>状态</th>
+          <th>Qlib 数目</th>
+          <th>crquant 数目</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel">
+    <h2>watchlist 覆盖（Qlib 直读）</h2>
+    <table id="dashWatchTable">
+      <thead><tr><th>代码</th><th>Qlib</th><th>可读</th><th>K 线</th><th>区间</th><th>末收</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="row">
+      <button type="button" class="secondary" id="btnRefresh">刷新</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>说明</h2>
+    <p class="meta" style="margin:0">
+      默认读取 <code>~/Downloads/qlib_bin</code>；可通过环境变量 <code>QLIB_DATA_ROOT</code> 或 <code>data/config.json</code> 指定路径。
+      回测/选股<strong>直读 bin</strong>，无需导入 CSV。Qlib 价格为后复权归一化（首日 close=1.0）。
+    </p>
+  </section>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    async function api(path) {
+      const res = await fetch(path);
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    }
+
+    function yn(v) {
+      return v ? '<span class="ok">有</span>' : '<span class="miss">无</span>';
+    }
+
+    function statusBadge(s) {
+      const label = s === "present" ? "有" : s === "partial" ? "部分" : "无";
+      return `<span class="badge ${s}">${label}</span>`;
+    }
+
+    function countCell(n, unit) {
+      if (n == null || n === 0) return "—";
+      return `${Number(n).toLocaleString()} ${unit || ""}`.trim();
+    }
+
+    function renderDashboard(d) {
+      const q = d.qlib || {};
+      const c = d.config || {};
+      $("crquantRoot").textContent = c.dataRoot || "—";
+      $("dashQlibPath").textContent = q.available
+        ? `Qlib 源：${q.path}`
+        : `Qlib 不可用：${q.path || "未找到"}`;
+      const cards = [
+        ["Qlib 全库股票", q.featureSymbols || 0],
+        ["交易日数", q.calendarDays || 0],
+        ["交易日区间", q.calendarDays ? `${q.calendarStart} → ${q.calendarEnd}` : "—"],
+        ["watchlist 可读", `${c.watchlistReady || 0} / ${c.watchlistSize || 0}`],
+        ["行情字段种类", (q.fields || []).length ? `${(q.fields || []).length} 种` : "—"],
+      ];
+      $("dashCards").innerHTML = cards
+        .map(([label, val]) => `<div class="dash-card"><div class="label">${label}</div><div class="val">${val}</div></div>`)
+        .join("");
+      const fieldNames = (q.fields || []).join(", ");
+      const idx = (q.indexes || []).map((x) => `${x.name}:${x.rows.toLocaleString()}`).join(" · ");
+      const hints = [
+        c.watchlistSize && `watchlist 覆盖 ${c.watchlistReady || 0}/${c.watchlistSize}（非全库 ${q.featureSymbols || 0} 只）`,
+        fieldNames && `行情字段：${fieldNames}`,
+        idx && `指数成分条目：${idx}`,
+      ].filter(Boolean);
+      $("dashIndexes").textContent = hints.join(" | ");
+      const catTb = $("dashCategoryTable").querySelector("tbody");
+      catTb.innerHTML = "";
+      (q.categories || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        const detail = [row.qlibDetail, row.crquantDetail].filter(Boolean).join(" · ");
+        tr.innerHTML = `
+          <td>${row.name}</td>
+          <td>${statusBadge(row.status)}</td>
+          <td>${countCell(row.qlibCount, row.qlibUnit)}</td>
+          <td>${countCell(row.crquantCount, row.crquantUnit)}</td>
+          <td><div>${detail}</div></td>`;
+        catTb.appendChild(tr);
+      });
+      const tb = $("dashWatchTable").querySelector("tbody");
+      tb.innerHTML = "";
+      (d.watchlist || []).forEach((row) => {
+        const tr = document.createElement("tr");
+        const range = row.start && row.end ? `${row.start}..${row.end}` : "—";
+        const last = row.lastClose ? Number(row.lastClose).toFixed(4) : "—";
+        tr.innerHTML = `<td>${row.symbol}</td><td>${yn(row.inQlib)}</td><td>${yn(row.ready)}</td><td>${row.bars || 0}</td><td>${range}</td><td>${last}</td>`;
+        tb.appendChild(tr);
+      });
+    }
+
+    $("btnRefresh").onclick = () =>
+      api("/api/data/dashboard").then(renderDashboard).catch((e) => {
+        $("dashQlibPath").textContent = "加载失败: " + e.message;
+      });
+    $("btnRefresh").click();
+  </script>
+</body>
+</html>

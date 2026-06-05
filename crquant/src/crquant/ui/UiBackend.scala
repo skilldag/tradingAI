@@ -6,50 +6,72 @@ import java.nio.file.{Files, Path}
 
 object UiBackend:
 
-  private val store = new PendingStore()
+  private var storeRef: Option[(Path, PendingStore)] = None
 
-  def actions(root: Path): QuantActions = new QuantActions(root, store)
+  private def store(root: Path): PendingStore =
+    storeRef match
+      case Some((r, s)) if r == root => s
+      case _ =>
+        val path = root.resolve("data/universe/pending.json")
+        val s    = new PendingStore(persistPath = Some(path))
+        storeRef = Some((root, s))
+        s
+
+  def actions(root: Path): QuantActions = new QuantActions(root, store(root))
 
   def stateJson(root: Path): String =
     val data    = root.resolve("data")
+    val hub     = crquant.data.DataHub.tryLoad(data)
     val pool    = QuantActions.readWatchlist(root).map { sym =>
-      val has = Files.exists(data.resolve(s"daily/qfq/$sym.csv"))
-      s"""{"symbol":"$sym","hasQfq":$has}"""
+      val ready = hub.exists(_.exists(sym))
+      s"""{"symbol":"$sym","ready":$ready}"""
     }
     val sel     = latestSelectionJson(root)
-    val pending = store.list().map(p => s"""{"id":"${UiJson.esc(p.id)}","summary":"${UiJson.esc(p.summary)}"}""")
+    val pending = store(root).list().map(p => s"""{"id":"${UiJson.esc(p.id)}","summary":"${UiJson.esc(p.summary)}"}""")
     s"""{"dataRoot":"${UiJson.esc(data.toString)}","pool":[${pool.mkString(",")}],"latestSelection":$sel,"pending":[${pending.mkString(",")}],"pendingCount":${pending.size}}"""
 
   def runAction(root: Path, body: String): String =
-    val action = UiJson.field(body, "action").getOrElse("")
-    val topK   = UiJson.field(body, "topK").flatMap(_.toIntOption).getOrElse(5)
-    val symbol = UiJson.field(body, "symbol").getOrElse("000001")
-    val asOf   = UiJson.field(body, "asOf").getOrElse("")
-    val qa     = actions(root)
+    val action   = UiJson.field(body, "action").getOrElse("")
+    val topK     = UiJson.intField(body, "topK").getOrElse(5)
+    val lookback = UiJson.intField(body, "lookbackDays").getOrElse(20)
+    val symbol   = UiJson.field(body, "symbol").getOrElse("000001")
+    val asOf     = UiJson.field(body, "asOf").getOrElse("")
+    val pool     = UiJson.field(body, "pool").getOrElse("watchlist")
+    val qa       = actions(root)
     action match
       case "init_pool" =>
         val p = qa.propose(PendingKind.InitPool, Map.empty, "初始化股票池")
         pendingJson(p)
-      case "fetch" =>
-        val p = qa.propose(PendingKind.FetchQfq, Map("symbol" -> symbol), s"拉取 $symbol qfq")
-        pendingJson(p)
+      case "check_data" =>
+        resultJson(QuantActions.watchlistCoverageJson(root))
       case "scan" =>
-        val p = qa.propose(PendingKind.Scan, Map("topK" -> topK.toString, "asOf" -> asOf), s"选股 Top$topK")
+        val poolLabel = if pool.isBlank then "watchlist" else pool.trim
+        val p = qa.propose(
+          PendingKind.Scan,
+          Map(
+            "topK" -> topK.toString,
+            "asOf" -> asOf,
+            "pool" -> poolLabel,
+            "lookbackDays" -> lookback.toString,
+          ),
+          s"选股 Top$topK lb$lookback ($poolLabel)",
+        )
         pendingJson(p)
       case "backtest" | "mybacktest" =>
-        resultJson(qa.runImmediate(action, topK, symbol, asOf))
+        val link = if action == "backtest" then ResearchBackend.currentAgentLink else None
+        resultJson(qa.runImmediate(action, topK, symbol, asOf, pool, lookback, link))
       case other =>
         resultJson(ActionResult(false, s"未知 action: $other"))
 
   def confirm(root: Path, pendingId: String): String =
-    resultJson(actions(root).executePending(pendingId))
+    resultJson(actions(root).executePending(pendingId, ResearchBackend.currentAgentLink))
 
-  def reject(pendingId: String): String =
-    val ok = store.remove(pendingId)
+  def reject(root: Path, pendingId: String): String =
+    val ok = store(root).remove(pendingId)
     s"""{"ok":$ok}"""
 
-  def pendingListJson: String =
-    val items = store.list().map(p => s"""{"id":"${UiJson.esc(p.id)}","summary":"${UiJson.esc(p.summary)}"}""")
+  def pendingListJson(root: Path): String =
+    val items = store(root).list().map(p => s"""{"id":"${UiJson.esc(p.id)}","summary":"${UiJson.esc(p.summary)}"}""")
     s"""{"items":[${items.mkString(",")}]}"""
 
   def workshopCapabilitiesJson: String =
