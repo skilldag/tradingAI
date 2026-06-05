@@ -11,15 +11,17 @@ object PortfolioBacktest:
       topK: Int = 5,
       lookback: Int = 20,
       initialCash: Double = 100_000.0,
-      cost: AShareCostConfig = AShareCostConfig.Default
+      cost: AShareCostConfig = AShareCostConfig.Default,
+      universeOn: Option[Instant => Set[String]] = None
   ): PortfolioBacktestResult =
     require(feeds.size >= 2, "portfolio backtest needs >= 2 symbols")
     val days    = unionTradingDays(feeds)
     val rebDays = RebalanceSchedule.monthlyFirstTradingDays(days).toSet
     val broker  = PortfolioBroker(initialCash, cost)
     val factor  = MomentumFactor(lookback)
-    val equity  = Vector.newBuilder[Double]
-    val log     = Vector.newBuilder[(Instant, Vector[String])]
+    val equity   = Vector.newBuilder[Double]
+    val eqTimes  = Vector.newBuilder[Instant]
+    val log      = Vector.newBuilder[(Instant, Vector[String])]
     var targetNext: Option[Vector[String]] = None
 
     days.foreach { day =>
@@ -35,23 +37,29 @@ object PortfolioBacktest:
         case None => ()
 
       if rebDays.contains(day) && closeBars.nonEmpty then
-        val scores = closeBars.flatMap { case (sym, bar) =>
-          feeds.get(sym).flatMap(ts => factor.score(ts, bar.time).map(sym -> _))
-        }
-        val skipped = feeds.keys.filterNot(closeBars.contains).toSeq
+        val allowed = universeOn.map(_(day)).getOrElse(feeds.keySet)
+        val scores = closeBars
+          .filter { case (sym, _) => allowed.contains(sym) }
+          .flatMap { case (sym, bar) =>
+            feeds.get(sym).flatMap(ts => factor.score(ts, bar.time).map(sym -> _))
+          }
+        val skipped = allowed.toSeq.filterNot(closeBars.contains)
         val ranked  = CrossSectionRank.rank(scores, topK, day, skipped, factor.name)
         targetNext = Some(ranked.top)
 
       val closePrices = closeBars.map { case (s, b) => s -> b.close }
-      if closePrices.nonEmpty then equity += broker.equityAtClose(closePrices)
+      if closePrices.nonEmpty then
+        equity += broker.equityAtClose(closePrices)
+        eqTimes += day
     }
 
     val curve = equity.result()
     PortfolioBacktestResult(
       equityCurve = curve,
+      equityTimes = eqTimes.result(),
       rebalanceLog = log.result(),
       trades = broker.trades,
-      stats = Analyzer.fromEquity(curve, broker.trades)
+      stats = Analyzer.fromEquity(curve, broker.trades.map(t => crquant.backtest.Trade(t.time, t.side, t.size, t.price, t.commission)))
     )
 
   private def unionTradingDays(feeds: Map[String, TimeSeries]): Vector[Instant] =

@@ -1,6 +1,8 @@
 package crquant.actions
 
-import crquant.selection.SelectionRunner
+import crquant.data.{AShareCostConfig, DataHub}
+import crquant.research.{AgentLink, ResearchStore, RunParams}
+import crquant.selection.{PoolSource, PortfolioBacktest, PortfolioUniverse, SelectionRunner}
 import java.nio.file.{Files, Path, StandardCopyOption}
 import java.time.{LocalDate, ZoneOffset}
 import java.time.format.DateTimeFormatter
@@ -16,27 +18,36 @@ final class QuantActions(val root: Path, private val store: PendingStore):
   def propose(kind: PendingKind, payload: Map[String, String], summary: String): PendingAction =
     store.add(kind, summary, payload)
 
-  def executePending(id: String): ActionResult =
+  def executePending(id: String, agentLink: Option[AgentLink] = None): ActionResult =
     store.get(id) match
-      case None => ActionResult(false, s"unknown pending: $id")
+      case None => ActionResult(false, "待确认已过期（可能服务重启过），请重新点「运行选股排名」")
       case Some(p) =>
         val r = p.kind match
           case PendingKind.InitPool      => QuantActions.initPool(root)
           case PendingKind.SaveWatchlist =>
             QuantActions.saveWatchlist(root, p.payload.getOrElse("lines", ""))
-          case PendingKind.FetchQfq =>
-            QuantActions.fetchQfq(root, p.payload.getOrElse("symbol", "000001"))
           case PendingKind.Scan =>
-            val topK = p.payload.getOrElse("topK", "5").toIntOption.getOrElse(5)
-            val asOf = p.payload.getOrElse("asOf", "")
-            QuantActions.runScan(root, topK, asOf)
+            val topK     = p.payload.getOrElse("topK", "5").toIntOption.getOrElse(5)
+            val asOf     = p.payload.getOrElse("asOf", "")
+            val pool     = p.payload.getOrElse("pool", "watchlist")
+            val lookback = p.payload.getOrElse("lookbackDays", "20").toIntOption.getOrElse(20)
+            QuantActions.runScan(root, topK, asOf, pool, lookback, agentLink)
         store.remove(id)
         r
 
-  def runImmediate(action: String, topK: Int, symbol: String, asOf: String): ActionResult =
+  def runImmediate(
+      action: String,
+      topK: Int,
+      symbol: String,
+      asOf: String,
+      pool: String = "watchlist",
+      lookback: Int = 20,
+      agentLink: Option[AgentLink] = None,
+  ): ActionResult =
     action match
       case "portfolio_backtest" | "backtest" =>
-        QuantActions.runMill(root, Seq("crquant.runMain", "examples.StockSelectionBacktest", topK.toString))
+        val poolArg = if pool.isBlank then "watchlist" else pool.trim
+        QuantActions.runPortfolioBacktest(root, topK, poolArg, lookback = lookback, agentLink = agentLink)
       case "single_backtest" | "mybacktest" =>
         QuantActions.runMill(root, Seq("crquant.runMain", "examples.MyCsvBacktest", symbol))
       case other => ActionResult(false, s"unknown immediate action: $other")
@@ -44,10 +55,10 @@ final class QuantActions(val root: Path, private val store: PendingStore):
 object QuantActions:
 
   def poolStatusJson(root: Path): String =
-    val data = root.resolve("data")
+    val hub  = DataHub.tryLoad(root.resolve("data"))
     val pool = readWatchlist(root).map { sym =>
-      val has = Files.exists(data.resolve(s"daily/qfq/$sym.csv"))
-      s"""{"symbol":"$sym","hasQfq":$has}"""
+      val ready = hub.exists(_.exists(sym))
+      s"""{"symbol":"$sym","ready":$ready}"""
     }
     s"""{"pool":[${pool.mkString(",")}]}"""
 
@@ -68,24 +79,99 @@ object QuantActions:
     Files.writeString(dest, lines.stripTrailing() + "\n")
     ActionResult(true, s"已写入 $dest")
 
-  def fetchQfq(root: Path, symbol: String): ActionResult =
-    val sh = root.resolve("scripts/fetch-daily-curl.sh").toString
-    if !Files.exists(root.resolve("scripts/fetch-daily-curl.sh")) then
-      ActionResult(false, s"missing script: $sh")
-    else runProcess(root, "bash", sh, symbol)
+  def watchlistCoverageJson(root: Path): ActionResult =
+    val syms = readWatchlist(root)
+    if syms.isEmpty then ActionResult(false, "watchlist 为空，先初始化股票池")
+    else
+      val hub   = try DataHub.load(root.resolve("data"))
+      catch case e: Exception => return ActionResult(false, e.getMessage)
+      val ready = syms.filter(hub.exists)
+      val miss  = syms.filterNot(hub.exists)
+      val msg   =
+        if miss.isEmpty then s"watchlist ${ready.size} 只均在 Qlib 可读"
+        else s"可读 ${ready.size}/${syms.size}，缺失: ${miss.mkString(", ")}"
+      ActionResult(miss.isEmpty || ready.nonEmpty, msg)
 
-  def runScan(root: Path, topK: Int, asOf: String): ActionResult =
+  def runScan(
+      root: Path,
+      topK: Int,
+      asOf: String,
+      pool: String = "watchlist",
+      lookback: Int = 20,
+      agentLink: Option[AgentLink] = None,
+  ): ActionResult =
     try
-      val wlPath = root.resolve("data/universe/watchlist.txt")
+      val wlPath   = root.resolve("data/universe/watchlist.txt")
       val dataRoot = root.resolve("data")
-      val Ymd    = DateTimeFormatter.ofPattern("yyyyMMdd")
+      val Ymd      = DateTimeFormatter.ofPattern("yyyyMMdd")
       val asOfInst =
         if asOf.nonEmpty then Some(LocalDate.parse(asOf, Ymd).atStartOfDay(ZoneOffset.UTC).toInstant)
         else None
-      val result = SelectionRunner.run(wlPath, asOfInst, topK, dataRoot = dataRoot)
+      val source = PoolSource.fromString(pool, wlPath)
+      val result = SelectionRunner.runSource(source, asOfInst, topK, lookback = lookback, dataRoot = dataRoot)
       val out    = SelectionRunner.selectionCsvPath(result, dataRoot)
       SelectionRunner.writeCsv(result, out)
-      ActionResult(true, s"csv: $out")
+      val params = RunParams(
+        pool = PoolSource.label(source),
+        topK = topK,
+        lookbackDays = lookback,
+        factorId = "momentum",
+        asOf = asOf,
+      )
+      val run = ResearchStore.appendScan(dataRoot, params, out, agentLink = agentLink)
+      val poolLabel = PoolSource.label(source)
+      ActionResult(true, s"pool=$poolLabel csv: $out\nresearch run: ${run.id}")
+    catch
+      case e: Exception => ActionResult(false, e.getMessage)
+
+  def runPortfolioBacktest(
+      root: Path,
+      topK: Int,
+      pool: String,
+      lookback: Int = 20,
+      agentLink: Option[AgentLink] = None,
+      projectTitle: String = "",
+  ): ActionResult =
+    try
+      val wlPath   = root.resolve("data/universe/watchlist.txt")
+      val dataRoot = root.resolve("data")
+      val source   = PoolSource.fromString(pool, wlPath)
+      val loaded   = PortfolioUniverse.load(source, dataRoot)
+      require(loaded.feeds.size >= 2, s"need >= 2 symbols with qlib data, got ${loaded.feeds.size}")
+      val cost  = AShareCostConfig.loadFromMeta(dataRoot)
+      val res   = PortfolioBacktest.run(
+        loaded.feeds,
+        topK = topK,
+        lookback = lookback,
+        cost = cost,
+        universeOn = loaded.universeOn,
+      )
+      val params = RunParams(
+        pool = loaded.label,
+        topK = topK,
+        lookbackDays = lookback,
+        factorId = "momentum",
+      )
+      val run = ResearchStore.appendBacktest(
+        dataRoot,
+        params,
+        res,
+        res.equityTimes,
+        trades = res.trades,
+        agentLink = agentLink,
+        projectTitle = projectTitle,
+      )
+      val tr = res.stats.totalReturn * 100
+      val sh = res.stats.sharpeRatio
+      val dd = res.stats.maxDrawdown * 100
+      val out =
+        s"""pool=${loaded.label} symbols=${loaded.feeds.size}
+           |rebalances=${res.rebalanceLog.size} trades=${res.stats.tradeCount}
+           |total ret: ${tr.formatted("%.2f")}%
+           |sharpe: ${sh.formatted("%.4f")}
+           |max dd: ${dd.formatted("%.2f")}%
+           |research run: ${run.id}""".stripMargin
+      ActionResult(true, out)
     catch
       case e: Exception => ActionResult(false, e.getMessage)
 

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>crquant · 策略详情</title>
+  <link rel="stylesheet" href="/assets/nav.css" />
+  <style>
+    :root {
+      --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
+      --accent: #3d8bfd; --ok: #3dd68c; --warn: #f0c14b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
+      margin: 0 auto; padding: 0 1.5rem 2rem; line-height: 1.5; max-width: 1100px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 1rem; }
+    .head { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+    .head-spacer { flex: 1; }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+    button.secondary { background: #2a3548; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    a { color: var(--accent); }
+    .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid #2a3548; margin-bottom: 1rem; }
+    .sd-tab {
+      background: transparent; color: var(--muted); border: none; padding: 0.5rem 0.85rem;
+      cursor: pointer; border-bottom: 2px solid transparent; font-size: 0.9rem;
+    }
+    .sd-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+    .sd-panel { display: none; }
+    .sd-panel.active { display: block; }
+    section.panel { background: var(--card); border-radius: 10px; padding: 1rem 1.1rem; border-left: 4px solid var(--accent); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+    .stat { background: #0f1419; border: 1px solid #2a3548; border-radius: 8px; padding: 0.45rem 0.55rem; font-size: 0.82rem; }
+    .stat .label { color: var(--muted); font-size: 0.72rem; }
+    pre {
+      background: #0f1419; padding: 0.75rem; border-radius: 8px; overflow: auto;
+      font-size: 0.78rem; white-space: pre-wrap; margin: 0.5rem 0;
+    }
+    canvas { width: 100%; height: 220px; background: #0f1419; border-radius: 8px; border: 1px solid #2a3548; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #2a3548; }
+    .hint { font-size: 0.82rem; color: var(--warn); margin: 0.5rem 0; }
+    .empty { color: var(--muted); font-size: 0.88rem; }
+    select { background: #0f1419; border: 1px solid #2a3548; color: var(--text); padding: 0.35rem 0.5rem; border-radius: 6px; }
+  </style>
+  <script src="/assets/equity-chart.js" defer></script>
+  <script src="/assets/strategy-detail.js" defer></script>
+  <script src="/assets/nav.js" defer></script>
+</head>
+<body>
+  <div class="head">
+    <div>
+      <h1 id="title">策略详情</h1>
+      <p class="sub" id="meta"></p>
+    </div>
+    <span class="head-spacer"></span>
+    <a href="/strategies"><button type="button" class="secondary">← 策略列表</button></a>
+    <button type="button" id="btnRun">运行回测</button>
+    <a href="/#uc15"><button type="button" class="secondary">去工坊</button></a>
+  </div>
+
+  <div id="strategyDetail">
+    <nav class="tabs">
+      <button type="button" class="sd-tab active" data-tab="overview">概要</button>
+      <button type="button" class="sd-tab" data-tab="source">源码</button>
+      <button type="button" class="sd-tab" data-tab="perf">绩效</button>
+      <button type="button" class="sd-tab" data-tab="insight">深度解读</button>
+    </nav>
+
+    <div id="sd-panel-overview" class="sd-panel active">
+      <section class="panel">
+        <p id="summary"></p>
+        <div class="stats" id="overviewStats"></div>
+        <canvas id="overviewChart" width="640" height="220"></canvas>
+        <p class="hint" id="defaultHint"></p>
+      </section>
+    </div>
+
+    <div id="sd-panel-source" class="sd-panel">
+      <section class="panel">
+        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">StrategySpec（Scala 引擎输入）</h2>
+        <pre id="specJson"></pre>
+        <h2 style="font-size:0.95rem;margin:0.75rem 0 0.5rem">可读说明</h2>
+        <pre id="sourceText"></pre>
+      </section>
+    </div>
+
+    <div id="sd-panel-perf" class="sd-panel">
+      <section class="panel">
+        <div style="display:flex;flex-wrap:wrap;gap:0.5rem;align-items:center;margin-bottom:0.5rem">
+          <label>Run</label>
+          <select id="runSelect"></select>
+        </div>
+        <div class="stats" id="perfStats"></div>
+        <canvas id="perfChart" width="640" height="220"></canvas>
+        <h2 style="font-size:0.95rem;margin:0.75rem 0 0.35rem">成交明细</h2>
+        <div id="tradesTable"></div>
+      </section>
+    </div>
+
+    <div id="sd-panel-insight" class="sd-panel">
+      <section class="panel">
+        <pre id="interpretation" style="white-space:pre-wrap;font-family:inherit"></pre>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const SD = () => window.CrqStrategyDetail;
+    const params = new URLSearchParams(location.search);
+    const strategyId = params.get("id") || "momentum_top10";
+    let strategy = null;
+    let currentRunId = null;
+
+    async function refreshRunSelect() {
+      const res = await SD().api(`/api/strategies/${strategyId}/runs`);
+      const sel = document.getElementById("runSelect");
+      const runs = res.ok ? res.runs || [] : [];
+      const defaultId = strategy?.defaultRunId;
+      sel.innerHTML = "";
+      if (defaultId) {
+        const o = document.createElement("option");
+        o.value = defaultId;
+        o.textContent = "默认参数";
+        sel.appendChild(o);
+      }
+      runs.filter((r) => r.id !== defaultId).forEach((r) => {
+        const o = document.createElement("option");
+        o.value = r.id;
+        o.textContent = `${r.id.slice(0, 12)}… ${new Date(r.createdAt).toLocaleDateString("zh-CN")}`;
+        sel.appendChild(o);
+      });
+      currentRunId = sel.value || defaultId || (runs[0] && runs[0].id);
+      if (currentRunId) sel.value = currentRunId;
+      sel.onchange = () => loadPerformance(sel.value);
+      if (currentRunId) await loadPerformance(currentRunId);
+    }
+
+    async function loadPerformance(runId) {
+      currentRunId = runId;
+      await SD().loadRunPerformance(runId, {
+        stats: document.getElementById("perfStats"),
+        chart: document.getElementById("perfChart"),
+        trades: document.getElementById("tradesTable"),
+      });
+    }
+
+    async function loadStrategy() {
+      const res = await SD().api(`/api/strategies/${strategyId}`);
+      if (!res.ok) {
+        document.getElementById("title").textContent = "未找到策略";
+        return;
+      }
+      strategy = res;
+      document.getElementById("title").textContent = res.strategy.title;
+      document.getElementById("meta").textContent =
+        `${res.strategy.id} · 默认池 ${res.defaultPool} · ${(res.strategy.tags || []).join(" · ")}`;
+      document.getElementById("summary").textContent = res.strategy.summary || "";
+      document.getElementById("specJson").textContent = JSON.stringify(res.spec, null, 2);
+      document.getElementById("sourceText").textContent = res.sourceText || "";
+      document.getElementById("interpretation").textContent = res.strategy.interpretation || "";
+      document.getElementById("defaultHint").textContent = res.defaultRunId
+        ? "此绩效基于默认参数运行；修改参数请点击「运行回测」。"
+        : "尚无默认回测。请运行 bootstrap 或点击「运行回测」。";
+
+      if (res.defaultRunId) {
+        await SD().loadRunPerformance(res.defaultRunId, {
+          stats: document.getElementById("overviewStats"),
+          chart: document.getElementById("overviewChart"),
+        });
+      }
+      await refreshRunSelect();
+    }
+
+    document.getElementById("btnRun").onclick = async () => {
+      const btn = document.getElementById("btnRun");
+      btn.disabled = true;
+      btn.textContent = "运行中…";
+      try {
+        const res = await SD().api(`/api/strategies/${strategyId}/run`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!res.ok) alert(res.error || "回测失败");
+        else {
+          await loadStrategy();
+          document.querySelector('.sd-tab[data-tab="perf"]').click();
+        }
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "运行回测";
+      }
+    };
+
+    document.addEventListener("DOMContentLoaded", () => {
+      SD().initTabs(document.getElementById("strategyDetail"));
+      loadStrategy().catch(console.error);
+    });
+  </script>
+</body>
+</html>

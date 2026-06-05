@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>crquant · 研究记录</title>
+  <link rel="stylesheet" href="/assets/nav.css" />
+  <style>
+    :root {
+      --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
+      --accent: #3d8bfd; --ok: #3dd68c; --warn: #f0c14b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
+      margin: 0 auto; padding: 0 1.5rem 2rem; line-height: 1.5; max-width: 1100px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 1rem; }
+    .layout { display: grid; grid-template-columns: 1fr 1.2fr; gap: 1rem; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    section.panel { background: var(--card); border-radius: 10px; padding: 1rem 1.1rem; border-left: 4px solid var(--accent); }
+    section.panel h2 { font-size: 1rem; margin: 0 0 0.5rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #2a3548; }
+    tr.run-row { cursor: pointer; }
+    tr.run-row:hover { background: rgba(61, 139, 253, 0.08); }
+    tr.run-row.selected { background: rgba(61, 139, 253, 0.15); }
+    .meta { font-size: 0.8rem; color: var(--muted); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 0.5rem; margin: 0.5rem 0; }
+    .stat { background: #0f1419; border: 1px solid #2a3548; border-radius: 8px; padding: 0.45rem 0.55rem; font-size: 0.82rem; }
+    .stat .label { color: var(--muted); font-size: 0.72rem; }
+    canvas { width: 100%; height: 200px; background: #0f1419; border-radius: 8px; border: 1px solid #2a3548; }
+    textarea {
+      width: 100%; min-height: 80px; background: #0f1419; border: 1px solid #2a3548;
+      color: var(--text); border-radius: 8px; padding: 0.5rem; font-size: 0.85rem; font-family: inherit;
+    }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+    button.secondary { background: #2a3548; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    .empty { color: var(--muted); font-size: 0.88rem; padding: 0.5rem 0; }
+    .compare-table { font-size: 0.8rem; margin-top: 0.5rem; }
+    .kind-tag { font-size: 0.72rem; color: var(--muted); }
+  </style>
+  <script src="/assets/equity-chart.js" defer></script>
+  <script src="/assets/nav.js" defer></script>
+</head>
+<body>
+  <h1>策略研究</h1>
+  <p class="sub">查看实验记录与对比结果。<strong>跑实验</strong>请去 <a href="/#uc3">控制台 UC2/UC3</a>（回测成功后自动出现在下方列表）。</p>
+  <div class="row" style="margin-bottom:1rem">
+    <a href="/#uc2"><button type="button">去控制台 · 选股 UC2</button></a>
+    <a href="/#uc3"><button type="button" class="secondary">去控制台 · 回测 UC3</button></a>
+  </div>
+
+  <div class="layout">
+    <section class="panel">
+      <h2>历史 Run</h2>
+      <p class="meta" id="runCount">加载中…</p>
+      <table>
+        <thead>
+          <tr><th></th><th>时间</th><th>类型</th><th>池</th><th>lb</th><th>收益</th></tr>
+        </thead>
+        <tbody id="runTable"></tbody>
+      </table>
+      <div class="row">
+        <button type="button" class="secondary" id="btnRefresh">刷新</button>
+        <button type="button" id="btnCompare" disabled>对比选中 (0)</button>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2 id="detailTitle">详情</h2>
+      <p class="empty" id="detailEmpty">点击左侧一条记录查看</p>
+      <div id="detailBody" style="display:none">
+        <p class="meta" id="detailMeta"></p>
+        <div class="stats" id="detailStats"></div>
+        <canvas id="equityChart" width="640" height="200"></canvas>
+        <table class="compare-table" id="compareTable" style="display:none">
+          <thead><tr><th>lb</th><th>收益</th><th>夏普</th><th>回撤</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <h2 style="margin-top:0.75rem;font-size:0.95rem">笔记</h2>
+        <textarea id="noteInput" placeholder="记录心得，如：60 日比 20 日回撤更小…"></textarea>
+        <div class="row">
+          <button type="button" id="btnSaveNote">保存笔记</button>
+          <button type="button" class="secondary" id="btnAgent" style="display:none">打开当时对话</button>
+          <button type="button" class="secondary" id="btnDelete">删除</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let runs = [];
+    let selectedId = null;
+    let compareIds = new Set();
+    let currentRun = null;
+    const COLORS = ["#3d8bfd", "#3dd68c", "#f0c14b", "#e879f9", "#fb7185"];
+
+    async function api(path, opts) {
+      const r = await fetch(path, opts);
+      return r.json();
+    }
+
+    function fmtPct(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return (v * 100).toFixed(2) + "%";
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      const d = new Date(iso);
+      return d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function updateCompareBtn() {
+      const n = compareIds.size;
+      const btn = document.getElementById("btnCompare");
+      btn.textContent = `对比选中 (${n})`;
+      btn.disabled = n < 2 || n > 3;
+    }
+
+    function renderTable() {
+      const tb = document.getElementById("runTable");
+      document.getElementById("runCount").textContent = runs.length
+        ? `共 ${runs.length} 条 · 勾选 2–3 条 backtest 对比`
+        : "暂无记录，请先在控制台 UC2/UC3 运行";
+      if (!runs.length) { tb.innerHTML = ""; return; }
+      tb.innerHTML = runs.map((r) => {
+        const st = r.stats || {};
+        const p = r.params || {};
+        const sel = r.id === selectedId ? " selected" : "";
+        const checked = compareIds.has(r.id) ? " checked" : "";
+        const canCmp = r.kind === "backtest" && r.stats;
+        return `<tr class="run-row${sel}" data-id="${r.id}">
+          <td>${canCmp ? `<input type="checkbox" data-cmp="${r.id}"${checked} />` : ""}</td>
+          <td>${fmtTime(r.createdAt)}</td>
+          <td><span class="kind-tag">${r.kind}</span></td>
+          <td>${p.pool || "—"}</td>
+          <td>${p.lookbackDays ?? "—"}</td>
+          <td>${fmtPct(st.totalReturn)}</td>
+        </tr>`;
+      }).join("");
+      tb.querySelectorAll(".run-row").forEach((row) => {
+        row.onclick = (e) => {
+          if (e.target.type === "checkbox") return;
+          selectRun(row.dataset.id);
+        };
+      });
+      tb.querySelectorAll("input[type=checkbox]").forEach((cb) => {
+        cb.onclick = (e) => {
+          e.stopPropagation();
+          const id = cb.dataset.cmp;
+          if (cb.checked) {
+            if (compareIds.size >= 3) { cb.checked = false; return; }
+            compareIds.add(id);
+          } else compareIds.delete(id);
+          updateCompareBtn();
+        };
+      });
+    }
+
+    function renderStats(run) {
+      const st = run.stats || {};
+      if (!st.totalReturn && st.totalReturn !== 0) {
+        document.getElementById("detailStats").innerHTML =
+          `<div class="stat"><div class="label">类型</div><div>scan · 选股 CSV</div></div>`;
+        return;
+      }
+      const items = [
+        ["总收益", fmtPct(st.totalReturn)],
+        ["年化", fmtPct(st.annualizedReturn)],
+        ["夏普", st.sharpeRatio != null ? st.sharpeRatio.toFixed(4) : "—"],
+        ["最大回撤", fmtPct(st.maxDrawdown)],
+        ["交易次数", st.tradeCount ?? "—"],
+      ];
+      document.getElementById("detailStats").innerHTML = items.map(([l, v]) =>
+        `<div class="stat"><div class="label">${l}</div><div>${v}</div></div>`
+      ).join("");
+    }
+
+    function drawMultiCurves(seriesList) {
+      const canvas = document.getElementById("equityChart");
+      if (!window.CrqEquityChart) return;
+      if (!seriesList || seriesList.length === 1) {
+        const s = seriesList[0];
+        window.CrqEquityChart.draw(canvas, s.values, { dates: s.dates, label: "账户净值" });
+        return;
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      const COLORS = ["#3d8bfd", "#3dd68c", "#f0c14b", "#e879f9", "#fb7185"];
+      const all = seriesList.flatMap((s) => s.values || []);
+      if (all.length < 2) {
+        ctx.fillStyle = "#8b9cb3";
+        ctx.fillText("无曲线数据", 12, canvas.height / 2);
+        return;
+      }
+      const min = Math.min(...all);
+      const max = Math.max(...all);
+      const pad = 48;
+      const range = max - min || 1;
+      const w = canvas.width;
+      const h = canvas.height;
+      seriesList.forEach((s, si) => {
+        const vals = s.values;
+        if (!vals || vals.length < 2) return;
+        ctx.strokeStyle = COLORS[si % COLORS.length];
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        vals.forEach((v, i) => {
+          const x = pad + (i / (vals.length - 1)) * (w - pad * 2);
+          const y = h - pad - ((v - min) / range) * (h - pad * 2);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      });
+    }
+
+    async function selectRun(id) {
+      selectedId = id;
+      renderTable();
+      const res = await api(`/api/research/runs/${id}`);
+      if (!res.ok) return;
+      currentRun = res.run;
+      const run = res.run;
+      document.getElementById("detailEmpty").style.display = "none";
+      document.getElementById("detailBody").style.display = "block";
+      document.getElementById("detailTitle").textContent = run.projectTitle || run.id;
+      const p = run.params || {};
+      document.getElementById("detailMeta").textContent =
+        `id: ${run.id} · ${run.kind} · pool=${p.pool} topK=${p.topK} lookback=${p.lookbackDays}`;
+      renderStats(run);
+      document.getElementById("noteInput").value = run.note || "";
+      document.getElementById("compareTable").style.display = "none";
+      const agentBtn = document.getElementById("btnAgent");
+      if (run.agentLink && run.agentLink.sessionId) {
+        agentBtn.style.display = "inline-block";
+        agentBtn.dataset.sessionId = run.agentLink.sessionId;
+        agentBtn.title = run.agentLink.label || run.agentLink.sessionId;
+      } else {
+        agentBtn.style.display = "none";
+      }
+      const curveRes = await api(`/api/research/runs/${id}/curve`);
+      drawMultiCurves(curveRes.ok && curveRes.curve ? [{ values: curveRes.curve.values, dates: curveRes.curve.dates }] : []);
+    }
+
+    async function runCompare() {
+      const ids = [...compareIds];
+      const res = await api("/api/research/compare", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ runIds: ids }),
+      });
+      if (!res.ok) { alert(res.error || "对比失败"); return; }
+      const items = res.items || [];
+      drawMultiCurves(items.map((it) => it.curve).filter(Boolean));
+      const tb = document.querySelector("#compareTable tbody");
+      tb.innerHTML = items.map((it) => {
+        const r = it.run, st = r.stats || {}, p = r.params || {};
+        return `<tr><td>${p.lookbackDays}</td><td>${fmtPct(st.totalReturn)}</td><td>${st.sharpeRatio?.toFixed(3) ?? "—"}</td><td>${fmtPct(st.maxDrawdown)}</td></tr>`;
+      }).join("");
+      document.getElementById("compareTable").style.display = "table";
+      if (items[0]) await selectRun(items[0].run.id);
+    }
+
+    async function loadRuns() {
+      runs = await api("/api/research/runs");
+      if (!Array.isArray(runs)) runs = [];
+      compareIds = new Set([...compareIds].filter((id) => runs.some((r) => r.id === id)));
+      updateCompareBtn();
+      renderTable();
+      if (selectedId && runs.some((r) => r.id === selectedId)) await selectRun(selectedId);
+      else if (runs.length) await selectRun(runs[0].id);
+      else {
+        selectedId = null;
+        document.getElementById("detailEmpty").style.display = "block";
+        document.getElementById("detailBody").style.display = "none";
+      }
+    }
+
+    document.getElementById("btnRefresh").onclick = () => loadRuns().catch(console.error);
+    document.getElementById("btnCompare").onclick = () => runCompare().catch(console.error);
+    document.getElementById("btnSaveNote").onclick = async () => {
+      if (!selectedId) return;
+      await api(`/api/research/runs/${selectedId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ note: document.getElementById("noteInput").value }),
+      });
+      await loadRuns();
+    };
+    document.getElementById("btnAgent").onclick = async () => {
+      const sid = document.getElementById("btnAgent").dataset.sessionId;
+      if (!sid) return;
+      const res = await api("/api/agent/session/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessionId: sid }),
+      });
+      if (res.ok) window.location.href = "/";
+      else alert("无法切换会话（可能已删除）");
+    };
+    document.getElementById("btnDelete").onclick = async () => {
+      if (!selectedId || !confirm("删除这条研究记录？")) return;
+      compareIds.delete(selectedId);
+      await api(`/api/research/runs/${selectedId}`, { method: "DELETE" });
+      selectedId = null;
+      await loadRuns();
+    };
+
+    loadRuns().catch(console.error);
+  </script>
+</body>
+</html>

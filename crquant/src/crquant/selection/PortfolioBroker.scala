@@ -1,6 +1,6 @@
 package crquant.selection
 
-import crquant.backtest.{Side, Trade}
+import crquant.backtest.Side
 import crquant.data.{AShareCostConfig, Bar}
 import java.time.Instant
 
@@ -11,10 +11,10 @@ final class PortfolioBroker(initialCash: Double, val cost: AShareCostConfig):
   private var pos         = Map.empty[String, Int]
   private var boughtToday = Map.empty[String, Int]
   private var lastDay     = -1L
-  private val tradeLog    = Vector.newBuilder[Trade]
+  private val tradeLog    = Vector.newBuilder[PortfolioTrade]
 
   def positions: Map[String, Int] = pos
-  def trades: Vector[Trade]       = tradeLog.result()
+  def trades: Vector[PortfolioTrade] = tradeLog.result()
 
   def equityAtClose(prices: Map[String, Double]): Double =
     cash + pos.iterator.map { case (s, q) => q * prices.getOrElse(s, 0.0) }.sum
@@ -63,7 +63,7 @@ final class PortfolioBroker(initialCash: Double, val cost: AShareCostConfig):
       cash -= total
       pos = pos.updated(sym, pos.getOrElse(sym, 0) + qty)
       boughtToday = boughtToday.updated(sym, boughtToday.getOrElse(sym, 0) + qty)
-      tradeLog += Trade(time, Side.Buy, qty, px, px * qty * cost.commissionRate)
+      tradeLog += PortfolioTrade(sym, time, Side.Buy, qty, px, px * qty * cost.commissionRate)
 
   private def fillSell(sym: String, time: Instant, price: Double, size: Int): Unit =
     val held     = pos.getOrElse(sym, 0)
@@ -77,4 +77,4 @@ final class PortfolioBroker(initialCash: Double, val cost: AShareCostConfig):
     cash += proceeds - comm
     val left = held - qty
     pos = if left <= 0 then pos - sym else pos.updated(sym, left)
-    tradeLog += Trade(time, Side.Sell, qty, px, comm)
+    tradeLog += PortfolioTrade(sym, time, Side.Sell, qty, px, comm)

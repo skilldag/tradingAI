@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>crquant · 策略</title>
+  <link rel="stylesheet" href="/assets/nav.css" />
+  <style>
+    :root {
+      --bg: #0f1419; --card: #1a2332; --text: #e7ecf3; --muted: #8b9cb3;
+      --accent: #3d8bfd; --ok: #3dd68c; --warn: #f0c14b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, sans-serif; background: var(--bg); color: var(--text);
+      margin: 0 auto; padding: 0 1.5rem 2rem; line-height: 1.5; max-width: 1100px;
+    }
+    h1 { font-size: 1.35rem; margin: 0; }
+    .sub { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 1rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+    .card {
+      background: var(--card); border-radius: 10px; padding: 1rem 1.1rem;
+      border-left: 4px solid var(--accent); cursor: pointer; text-decoration: none; color: inherit;
+      display: block;
+    }
+    .card:hover { background: #1e2a3d; }
+    .card h2 { font-size: 1rem; margin: 0 0 0.35rem; }
+    .tags { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.5rem; }
+    .summary { font-size: 0.85rem; color: var(--muted); margin: 0.5rem 0; min-height: 2.5em; }
+    .kpis { display: flex; gap: 0.75rem; font-size: 0.8rem; margin-top: 0.5rem; }
+    .kpi .label { color: var(--muted); font-size: 0.7rem; }
+    .risk { float: right; font-size: 0.75rem; color: var(--warn); }
+    .empty { color: var(--muted); padding: 1rem 0; }
+  </style>
+  <script src="/assets/nav.js" defer></script>
+</head>
+<body>
+  <h1>策略目录</h1>
+  <p class="sub">内置策略模板 · 查看概要、源码与回测绩效（参考 BigQuant 策略页）</p>
+  <div id="grid" class="grid"><p class="empty">加载中…</p></div>
+  <script>
+    function fmtPct(v) {
+      if (v == null || Number.isNaN(v)) return "—";
+      return (v * 100).toFixed(2) + "%";
+    }
+    async function load() {
+      const res = await fetch("/api/strategies").then((r) => r.json());
+      const grid = document.getElementById("grid");
+      if (!res.ok || !res.strategies?.length) {
+        grid.innerHTML = '<p class="empty">暂无策略</p>';
+        return;
+      }
+      grid.innerHTML = res.strategies.map((s) => {
+        const k = s.summaryKpi || {};
+        const tags = (s.tags || []).join(" · ");
+        return `<a class="card" href="/strategy?id=${encodeURIComponent(s.id)}">
+          <span class="risk">${s.risk || ""}</span>
+          <h2>${s.title}</h2>
+          <div class="tags">${tags}</div>
+          <p class="summary">${s.summary || ""}</p>
+          <div class="kpis">
+            <div class="kpi"><div class="label">累计</div><div>${fmtPct(k.totalReturn)}</div></div>
+            <div class="kpi"><div class="label">夏普</div><div>${k.sharpeRatio != null ? k.sharpeRatio.toFixed(2) : "—"}</div></div>
+            <div class="kpi"><div class="label">回撤</div><div>${fmtPct(k.maxDrawdown)}</div></div>
+          </div>
+        </a>`;
+      }).join("");
+    }
+    load().catch(console.error);
+  </script>
+</body>
+</html>
