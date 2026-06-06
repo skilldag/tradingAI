@@ -16,13 +16,18 @@
       margin: 0 auto; padding: 0 1.5rem 2rem; line-height: 1.5; max-width: 1100px;
     }
     h1 { font-size: 1.35rem; margin: 0; }
+    .head { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-bottom: 0.35rem; }
+    .head-spacer { flex: 1; }
     .sub { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0 1rem; }
+    button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
+    button.secondary { background: #2a3548; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
     .card {
       background: var(--card); border-radius: 10px; padding: 1rem 1.1rem;
       border-left: 4px solid var(--accent); cursor: pointer; text-decoration: none; color: inherit;
       display: block;
     }
+    .card.user { border-left-color: var(--ok); }
     .card:hover { background: #1e2a3d; }
     .card h2 { font-size: 1rem; margin: 0 0 0.35rem; }
     .tags { font-size: 0.75rem; color: var(--muted); margin-bottom: 0.5rem; }
@@ -31,17 +36,62 @@
     .kpi .label { color: var(--muted); font-size: 0.7rem; }
     .risk { float: right; font-size: 0.75rem; color: var(--warn); }
     .empty { color: var(--muted); padding: 1rem 0; }
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 100;
+      align-items: center; justify-content: center; padding: 1rem;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border-radius: 10px; padding: 1.25rem; width: 100%; max-width: 420px;
+      border: 1px solid #2a3548;
+    }
+    .modal h2 { font-size: 1rem; margin: 0 0 0.75rem; }
+    .modal label { display: block; font-size: 0.82rem; color: var(--muted); margin: 0.5rem 0 0.25rem; }
+    .modal input {
+      width: 100%; background: #0f1419; color: var(--text); border: 1px solid #2a3548;
+      border-radius: 6px; padding: 0.45rem 0.55rem; font-size: 0.88rem;
+    }
+    .modal-actions { display: flex; gap: 0.5rem; margin-top: 1rem; justify-content: flex-end; }
+    .err { color: #f87171; font-size: 0.82rem; margin-top: 0.5rem; min-height: 1.2em; }
   </style>
   <script src="/assets/nav.js" defer></script>
 </head>
 <body>
-  <h1>策略目录</h1>
-  <p class="sub">内置策略模板 · 查看概要、源码与回测绩效（参考 BigQuant 策略页）</p>
+  <div class="head">
+    <h1>策略目录</h1>
+    <span class="head-spacer"></span>
+    <button type="button" id="btnCreate">+ 创建策略</button>
+  </div>
+  <p class="sub">内置模板与用户自建策略 · 查看概要、源码与回测绩效</p>
   <div id="grid" class="grid"><p class="empty">加载中…</p></div>
+
+  <div class="modal-backdrop" id="createModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="createTitle">
+      <h2 id="createTitle">创建策略</h2>
+      <p class="sub" style="margin:0 0 0.5rem">将写入 B1 入门骨架（.sc），可在详情页编辑或让 AI 改稿。</p>
+      <label for="createTitleInput">策略名称</label>
+      <input type="text" id="createTitleInput" placeholder="我的动量策略" maxlength="64" />
+      <label for="createIdInput">策略 id（小写英文）</label>
+      <input type="text" id="createIdInput" placeholder="my_momentum" pattern="[a-z][a-z0-9_]{2,31}" />
+      <p class="err" id="createErr"></p>
+      <div class="modal-actions">
+        <button type="button" class="secondary" id="btnCreateCancel">取消</button>
+        <button type="button" id="btnCreateSubmit">创建</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     function fmtPct(v) {
       if (v == null || Number.isNaN(v)) return "—";
       return (v * 100).toFixed(2) + "%";
+    }
+    function slugFromTitle(title) {
+      return title.trim().toLowerCase()
+        .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .replace(/^(\d)/, "s_$1")
+        .slice(0, 32) || "my_strategy";
     }
     async function load() {
       const res = await fetch("/api/strategies").then((r) => r.json());
@@ -53,7 +103,8 @@
       grid.innerHTML = res.strategies.map((s) => {
         const k = s.summaryKpi || {};
         const tags = (s.tags || []).join(" · ");
-        return `<a class="card" href="/strategy?id=${encodeURIComponent(s.id)}">
+        const userCls = s.isUser ? " user" : "";
+        return `<a class="card${userCls}" href="/strategy?id=${encodeURIComponent(s.id)}${s.isUser ? "&tab=source" : ""}">
           <span class="risk">${s.risk || ""}</span>
           <h2>${s.title}</h2>
           <div class="tags">${tags}</div>
@@ -66,6 +117,45 @@
         </a>`;
       }).join("");
     }
+    const modal = document.getElementById("createModal");
+    const titleInput = document.getElementById("createTitleInput");
+    const idInput = document.getElementById("createIdInput");
+    const errEl = document.getElementById("createErr");
+    let idTouched = false;
+    titleInput.addEventListener("input", () => {
+      if (!idTouched) idInput.value = slugFromTitle(titleInput.value);
+    });
+    idInput.addEventListener("input", () => { idTouched = true; });
+    document.getElementById("btnCreate").onclick = () => {
+      errEl.textContent = "";
+      titleInput.value = "";
+      idInput.value = "";
+      idTouched = false;
+      modal.classList.add("open");
+      titleInput.focus();
+    };
+    document.getElementById("btnCreateCancel").onclick = () => modal.classList.remove("open");
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove("open"); };
+    document.getElementById("btnCreateSubmit").onclick = async () => {
+      errEl.textContent = "";
+      const title = titleInput.value.trim();
+      const id = idInput.value.trim();
+      if (!title) { errEl.textContent = "请填写策略名称"; return; }
+      if (!/^[a-z][a-z0-9_]{2,31}$/.test(id)) {
+        errEl.textContent = "id 须小写字母开头，仅 a-z0-9_，长度 3–32";
+        return;
+      }
+      const res = await fetch("/api/strategies", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id, title }),
+      }).then((r) => r.json());
+      if (!res.ok) {
+        errEl.textContent = res.error || "创建失败";
+        return;
+      }
+      location.href = `/strategy?id=${encodeURIComponent(id)}&tab=source`;
+    };
     load().catch(console.error);
   </script>
 </body>

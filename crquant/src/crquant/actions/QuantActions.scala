@@ -31,13 +31,21 @@ final class QuantActions(val root: Path, private val store: PendingStore):
             val asOf     = p.payload.getOrElse("asOf", "")
             val pool     = p.payload.getOrElse("pool", "watchlist")
             val lookback = p.payload.getOrElse("lookbackDays", "20").toIntOption.getOrElse(20)
-            QuantActions.runScan(root, topK, asOf, pool, lookback, agentLink)
+            val factorId = p.payload.getOrElse("factorId", "momentum")
+            QuantActions.runScan(root, topK, asOf, pool, lookback, factorId, agentLink)
           case PendingKind.SaveStrategyScript =>
             val sid    = p.payload.getOrElse("strategyId", "")
             val source = p.payload.getOrElse("source", "")
             crquant.script.StrategySourceStore.write(root, sid, source) match
               case Left(err) => ActionResult(false, err)
               case Right(_)  => ActionResult(true, s"已保存策略脚本 $sid")
+          case PendingKind.CreateUserStrategy =>
+            val sid    = p.payload.getOrElse("strategyId", "")
+            val title  = p.payload.getOrElse("title", sid)
+            val source = p.payload.get("source").filter(_.nonEmpty)
+            crquant.script.UserStrategyStore.create(root.resolve("data"), sid, title, source) match
+              case Left(err) => ActionResult(false, err)
+              case Right(_)  => ActionResult(true, s"已创建用户策略 $sid")
         store.remove(id)
         r
 
@@ -48,12 +56,13 @@ final class QuantActions(val root: Path, private val store: PendingStore):
       asOf: String,
       pool: String = "watchlist",
       lookback: Int = 20,
+      factorId: String = "momentum",
       agentLink: Option[AgentLink] = None,
   ): ActionResult =
     action match
       case "portfolio_backtest" | "backtest" =>
         val poolArg = if pool.isBlank then "watchlist" else pool.trim
-        QuantActions.runPortfolioBacktest(root, topK, poolArg, lookback = lookback, agentLink = agentLink)
+        QuantActions.runPortfolioBacktest(root, topK, poolArg, lookback = lookback, factorId = factorId, agentLink = agentLink)
       case "single_backtest" | "mybacktest" =>
         QuantActions.runMill(root, Seq("crquant.runMain", "examples.MyCsvBacktest", symbol))
       case other => ActionResult(false, s"unknown immediate action: $other")
@@ -104,6 +113,7 @@ object QuantActions:
       asOf: String,
       pool: String = "watchlist",
       lookback: Int = 20,
+      factorId: String = "momentum",
       agentLink: Option[AgentLink] = None,
   ): ActionResult =
     try
@@ -114,14 +124,15 @@ object QuantActions:
         if asOf.nonEmpty then Some(LocalDate.parse(asOf, Ymd).atStartOfDay(ZoneOffset.UTC).toInstant)
         else None
       val source = PoolSource.fromString(pool, wlPath)
-      val result = SelectionRunner.runSource(source, asOfInst, topK, lookback = lookback, dataRoot = dataRoot)
+      val fid    = normalizeFactorId(factorId)
+      val result = SelectionRunner.runSource(source, asOfInst, topK, lookback, fid, dataRoot = dataRoot)
       val out    = SelectionRunner.selectionCsvPath(result, dataRoot)
       SelectionRunner.writeCsv(result, out)
       val params = RunParams(
         pool = PoolSource.label(source),
         topK = topK,
         lookbackDays = lookback,
-        factorId = "momentum",
+        factorId = fid,
         asOf = asOf,
       )
       val run = ResearchStore.appendScan(dataRoot, params, out, agentLink = agentLink)
@@ -135,6 +146,7 @@ object QuantActions:
       topK: Int,
       pool: String,
       lookback: Int = 20,
+      factorId: String = "momentum",
       agentLink: Option[AgentLink] = None,
       projectTitle: String = "",
   ): ActionResult =
@@ -145,10 +157,12 @@ object QuantActions:
       val loaded   = PortfolioUniverse.load(source, dataRoot)
       require(loaded.feeds.size >= 2, s"need >= 2 symbols with qlib data, got ${loaded.feeds.size}")
       val cost  = AShareCostConfig.loadFromMeta(dataRoot)
+      val fid   = normalizeFactorId(factorId)
       val res   = PortfolioBacktest.run(
         loaded.feeds,
         topK = topK,
         lookback = lookback,
+        factorId = fid,
         cost = cost,
         universeOn = loaded.universeOn,
       )
@@ -156,7 +170,7 @@ object QuantActions:
         pool = loaded.label,
         topK = topK,
         lookbackDays = lookback,
-        factorId = "momentum",
+        factorId = fid,
       )
       val run = ResearchStore.appendBacktest(
         dataRoot,
@@ -180,6 +194,9 @@ object QuantActions:
       ActionResult(true, out)
     catch
       case e: Exception => ActionResult(false, e.getMessage)
+
+  private def normalizeFactorId(factorId: String): String =
+    if factorId.trim.isEmpty then "momentum" else factorId.trim
 
   def readWatchlist(root: Path): Seq[String] =
     val path =

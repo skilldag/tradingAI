@@ -267,6 +267,7 @@
     <div class="row">
       <label>Top K <input type="number" id="topK" value="5" min="1" max="20" style="width:4rem" /></label>
       <label>动量回看 <input type="number" id="lookbackDays" value="20" min="5" max="252" style="width:4rem" title="lookback 交易日" /></label>
+      <input type="hidden" id="factorId" value="momentum" />
       <label>股票池
         <select id="pool" style="min-width:7rem">
           <option value="watchlist">watchlist</option>
@@ -614,6 +615,7 @@
       if (!v || !v.compilable || !v.uc2) return;
       $("topK").value = v.uc2.topK;
       if (v.uc2.lookbackDays) $("lookbackDays").value = v.uc2.lookbackDays;
+      if (v.uc2.factorId) $("factorId").value = v.uc2.factorId;
       try {
         localStorage.setItem(WORKSHOP_STORAGE_KEY, JSON.stringify({ spec: workshopState.spec, locked: true }));
       } catch (_) {}
@@ -624,7 +626,7 @@
       uc2.classList.add("flash-highlight");
       uc2.scrollIntoView({ behavior: "smooth", block: "start" });
       setTimeout(() => uc2.classList.remove("flash-highlight"), 2000);
-      $("logPre").textContent = `[策略工坊] 已预填 UC2 TopK=${v.uc2.topK} lookback=${v.uc2.lookbackDays}。请手动点「运行选股排名」或 UC3 回测。`;
+      $("logPre").textContent = `[策略工坊] 已预填 UC2 TopK=${v.uc2.topK} factor=${v.uc2.factorId} lookback=${v.uc2.lookbackDays}。请手动点「运行选股排名」或 UC3 回测。`;
     }
 
     function clearWorkshop() {
@@ -881,7 +883,7 @@
           : "运行中…\n";
       scrollToLog();
       try {
-        const body = { action, topK: Number($("topK").value) || 5, lookbackDays: Number($("lookbackDays").value) || 20, ...extra };
+        const body = { action, topK: Number($("topK").value) || 5, lookbackDays: Number($("lookbackDays").value) || 20, factorId: ($("factorId") && $("factorId").value) || "momentum", ...extra };
         if ($("asOf").value.trim()) body.asOf = $("asOf").value.trim();
         if ($("pool") && $("pool").value && $("pool").value !== "watchlist") body.pool = $("pool").value;
         const res = await api("/api/run", {
@@ -1333,6 +1335,14 @@
       if (localStorage.getItem(DOCK_STORAGE_KEY) === "1") setDockExpanded(true, false);
     } catch (_) {}
     setDockMode("chat");
+    const urlCtx = new URLSearchParams(location.search);
+    if (urlCtx.get("dock") === "chat") setDockExpanded(true, false);
+    const ctxStrategyId = urlCtx.get("strategyId");
+    if (ctxStrategyId) {
+      const ctxTitle = urlCtx.get("strategyTitle") || ctxStrategyId;
+      $("composer").value =
+        `我正在编辑策略「${ctxTitle}」（id=${ctxStrategyId}）。请根据我的需求修改 .sc 脚本。\n改稿前先 crquant_read_strategy_script；完成后 crquant_validate_strategy_script 再 crquant_propose_strategy_script。`;
+    }
     syncDockPadding();
     initUcCollapse();
     initWorkshopChips("wsChipsMain");

@@ -1,6 +1,6 @@
 # crquant Roadmap
 
-> 最后更新：2026-06-06（+ **T.plot Highcharts** · 策略页图表 Tab · commit `96f75a5`）· 仓库：`/Users/meetai/source/quant/crquant`  
+> 最后更新：2026-06-06（+ **`.sc` 统一** · 删除 CrQ · `feat-sc-migration` 已归档）· 仓库：`/Users/meetai/source/quant/crquant`  
 > 新 session 入口：[openspec/specs/crquant.md](openspec/specs/crquant.md)
 
 ---
@@ -13,9 +13,9 @@
 | 导航 | 控制台 · 数据总览 · **策略** · **研究** |
 | 数据 | `QLIB_DATA_ROOT` → `DataHub` 直读 bin；**无 CSV 热路径** |
 | 股票池 | 默认 `watchlist.txt`；UC2/UC3 可选 `instruments`（csi300 等，调仓日 PIT） |
-| 写盘 | `data/universe/**`（pending 确认）+ `data/research/**`（run/curve/trades）+ `data/strategies/plots/**`（T.plot） |
+| 写盘 | `data/universe/**`（pending 确认）+ `data/research/**`（run/curve/trades）+ `data/strategies/{id}.sc` + `plots/**`（T.plot） |
 | Agent | Dock + SSE + session（`~/.squant`） |
-| **策略源码** | **`.sc` + `crquant.sdk`**（`D.*` / `M.*` / `T.*` Facade）；`.crq` CrQ 只读兼容 |
+| **策略源码** | **`.sc` + `crquant.sdk`**（`D.*` / `M.*` / `T.*` Facade） |
 
 ---
 
@@ -56,6 +56,12 @@ BigQuant 对齐（2026-06-06）
        → **M.trade W1**  prepare · ctx.options · D.canTrade/currentDt · T.record · orderLots
        → **M.trade W2**  T.scheduleFunction/DateRules · T.setCommission · volumeLimit · orderPriceField · autoCancelNonTradable
        → 研究链 A      M.transform · derived expr v2（shift/*）· M.cached · userFeatureExtractor（zscore/demean）
+
+`.sc` 统一（2026-06-06）— 废弃 CrQ
+       → 删除 CrQ 运行时（Parser/Interpreter/StrategyScriptRunner）
+       → `StrategySourceStore` 仅 `.sc` · `StrategySdkRunner` 唯一执行路径
+       → builtin：`momentum_top10.sc` · `momentum_sma.sc`
+       → Agent `ScriptTools` + `SdkRegistry`（无 `.crq`）
 ```
 
 | 模块 | 状态 |
@@ -69,9 +75,9 @@ BigQuant 对齐（2026-06-06）
 | **SDK R1–R8** | ✅ `.sc` 回测 + tick + 纸面 Live + **M/D/T API** |
 | **D/M bulk + 研究链 A** | ✅ prepare 链 · transform/cached · derived shift |
 | **M.trade BigQuant** | ✅ W1/W2（lifecycle + 下单 + 调度/费率/成交量） |
+| **`.sc` 统一（CrQ 废弃）** | ✅ 删 CrQ · 仅 `.sc` · `ScOnlySourceIntegration` |
 | 策略工坊 + `EngineRegistry` | ✅ momentum · return |
-| CrQ 脚本（过渡） | ✅ 冻结；无 `.sc` 时 fallback |
-| 测试 | ✅ `mill crquant.test` 全绿 |
+| 测试 | ✅ `mill crquant.test` 338 全绿 |
 
 ---
 
@@ -83,18 +89,19 @@ BigQuant 对齐（2026-06-06）
 |----|------|
 | 手动 UC | 策略页：**运行回测** + **纸面 Live**（`.sc`）；`/research` 见 `live_paper` run |
 | 默认 run | 有 qlib：`mill crquant.runMain examples.strategyDefaultRunBootstrap` |
-| OpenSpec archive | `feat-ammonite-sdk` · `feat-ammonite-sdk-r2` · `feat-ammonite-sdk-r7` · `feat-strategy-script` · **feat-t-plot-highcharts**；**D/M bulk · M.trade · research-chain-a · m-derived-join-t-plot** 可归档 |
+| OpenSpec 清理 | `changes/` 根目录与 `archive/` 重复的 feat-* 目录可删（已归档副本在 `archive/2026-06-06-*`） |
 | 文档 | `docs/UI-USE-CASES-zh.md` 补 SDK M/D/T / Live / minute CSV / **M.trade 迁移** |
 
 ### Next — 研究 & 因子贯通（P1）
 
 | 项 | 说明 |
 |----|------|
-| **策略目录 S4–S5** | 研究详情 Tab 化 · `/research/runs/{id}`；月/年收益表 · 基准 α/β · 持仓快照 |
-| Agent → `.sc` 模板 | `ScriptTools` / `SdkRegistry` 已输出 M/D/T 文档；Agent 生成脚本须用 `D.*`/`M.*` |
+| **`feat-research-run-detail`（S4）** | 研究详情 Tab 化 · `/research/runs/{id}` 独立路由（**推荐下一 OpenSpec**） |
+| **策略目录 S5** | 月/年收益表 · 基准 α/β · 持仓快照 |
+| Agent → `.sc` 模板 | ✅ `ScriptTools` / `SdkRegistry`；生成脚本须 `D.*`/`M.*`/`T.*` |
 | `M.rankExpr` ↔ `FactorExpr` | ✅ `FactorCatalog` + `D.factorValues` |
 | `MomentumFactor` ↔ `FactorExpr` | ✅ `scoreFromStore` / scan 同路径 |
-| UC2 ↔ `StrategySpec` | scan 按 Spec 的 factor / topK，非硬编码动量 |
+| UC2 ↔ `StrategySpec` | ✅ scan 读 `factorId`；可继续深化多因子 UI |
 | `EngineRegistry` 扩展 | 低波、RSI 等（PE 需另数据源） |
 | OU + 双择时策略 | 参考 BigQuant；需 ADX · 指数择时 · 多因子合成（新 spec） |
 
@@ -179,6 +186,7 @@ T.plot(ctx, PlotInput.PanelFp(panel), PlotParams(
 - csi300 回测预载 ~900 只历史成分，较慢。
 - 策略 KPI 来自 `data/research/strategies.json`，需 bootstrap 或页内运行。
 - `sourceStale=true` 表示当前 `.sc` 与默认 run 的 `scriptHash` 不一致。
+- **无 `.crq`**：CrQ 已删；策略只认 `data/strategies/{id}.sc` 或 builtin 模板。
 - **脚本 API**：用 `D.isRebalanceDay(ctx)` / `M.rank` / `M.trade.*`；`prepare` 在 `initialize` 前跑一次。
 - **研究 bulk**：`M.generalFeatureExtractor` → `derived` → `transform` → `filter`；缓存用 `M.cached` / `cachedGeneralFeatureExtractor`。
 - Bar 读取：`D.history(data, sym, field, n)` — `data` 来自 `handleBar` 参数，不是 `ctx`。
@@ -198,20 +206,23 @@ T.plot(ctx, PlotInput.PanelFp(panel), PlotParams(
 | [docs/superpowers/specs/2026-06-06-m-derived-join-t-plot-design.md](docs/superpowers/specs/2026-06-06-m-derived-join-t-plot-design.md) | derived/join/T.plot v1 |
 | [docs/superpowers/specs/2026-06-06-t-plot-highcharts-design.md](docs/superpowers/specs/2026-06-06-t-plot-highcharts-design.md) | **T.plot Highcharts + UI** |
 | [docs/superpowers/plans/2026-06-06-t-plot-highcharts.md](docs/superpowers/plans/2026-06-06-t-plot-highcharts.md) | T.plot 实现计划 |
-| [openspec/changes/feat-t-plot-highcharts/](openspec/changes/feat-t-plot-highcharts/) | T.plot change（已完成） |
+| [docs/superpowers/specs/2026-06-06-sc-migration-design.md](docs/superpowers/specs/2026-06-06-sc-migration-design.md) | **`.sc` 统一 · CrQ 废弃** |
+| [docs/superpowers/plans/2026-06-06-sc-migration.md](docs/superpowers/plans/2026-06-06-sc-migration.md) | sc-migration 实现计划 |
+| [openspec/changes/archive/2026-06-06-feat-sc-migration/](openspec/changes/archive/2026-06-06-feat-sc-migration/) | sc-migration 归档 |
+| [openspec/changes/archive/2026-06-06-feat-t-plot-highcharts/](openspec/changes/archive/2026-06-06-feat-t-plot-highcharts/) | T.plot 归档 |
 | [docs/superpowers/specs/2026-06-06-sdk-research-chain-a-design.md](docs/superpowers/specs/2026-06-06-sdk-research-chain-a-design.md) | transform/cached/expr v2 |
 | [docs/superpowers/specs/2026-06-06-m-trade-bigquant-align-design.md](docs/superpowers/specs/2026-06-06-m-trade-bigquant-align-design.md) | **M.trade W1/W2** |
-| [openspec/changes/feat-m-trade-bigquant-align/](openspec/changes/feat-m-trade-bigquant-align/) | M.trade change（W1/W2 完成） |
-| [openspec/changes/feat-sdk-research-chain-a/](openspec/changes/feat-sdk-research-chain-a/) | 研究链 A change |
+| [openspec/changes/archive/2026-06-06-feat-m-trade-bigquant-align/](openspec/changes/archive/2026-06-06-feat-m-trade-bigquant-align/) | M.trade 归档 |
+| [openspec/changes/archive/2026-06-06-feat-sdk-research-chain-a/](openspec/changes/archive/2026-06-06-feat-sdk-research-chain-a/) | 研究链 A 归档 |
 | [docs/superpowers/specs/2026-06-06-mdt-namespace-design.md](docs/superpowers/specs/2026-06-06-mdt-namespace-design.md) | **R8 M/D/T Facade 设计** |
 | [docs/superpowers/plans/2026-06-06-mdt-namespace.md](docs/superpowers/plans/2026-06-06-mdt-namespace.md) | R8 实现计划 |
-| [openspec/changes/feat-ammonite-sdk-r7/](openspec/changes/feat-ammonite-sdk-r7/) | Live 纸面（待 archive） |
-| [openspec/changes/archive/2026-06-05-feat-ammonite-sdk-r3/](openspec/changes/archive/2026-06-05-feat-ammonite-sdk-r3/) | R3 归档 |
+| [openspec/changes/archive/2026-06-06-feat-ammonite-sdk-r7/](openspec/changes/archive/2026-06-06-feat-ammonite-sdk-r7/) | Live 纸面归档 |
+| [openspec/changes/archive/2026-06-06-feat-strategy-script/](openspec/changes/archive/2026-06-06-feat-strategy-script/) | CrQ 脚本（已被 sc-migration 取代） |
 | [docs/superpowers/specs/2026-06-05-strategy-research-journal-design.md](docs/superpowers/specs/2026-06-05-strategy-research-journal-design.md) | UC2.5 研究记录 |
 | [docs/superpowers/specs/2026-06-05-strategy-catalog-design.md](docs/superpowers/specs/2026-06-05-strategy-catalog-design.md) | 策略目录四 Tab |
 | [docs/USAGE-zh.md](docs/USAGE-zh.md) | 命令速查 |
 
-**OpenSpec 待 archive**：`feat-ammonite-sdk` · `feat-ammonite-sdk-r2` · `feat-ammonite-sdk-r7` · `feat-strategy-script` · **`feat-t-plot-highcharts`** · `feat-d-api-bigquant-align` · `feat-m-api-bigquant-align` · `feat-m-derived-join-t-plot` · `feat-sdk-research-chain-a` · `feat-m-trade-bigquant-align` · `feat-qlib-direct-read` · `feat-qlib-data-cleanup` · `feat-instrument-universe` · `feat-strategy-research-journal`
+**OpenSpec 状态**：无 active change（`openspec list` 为空）。已完成 change 在 `openspec/changes/archive/`；`changes/feat-*` 根目录若有重复副本可手动删除。
 
 ---
 
@@ -238,10 +249,14 @@ T.plot(ctx, PlotInput.PanelFp(panel), PlotParams(
 | `crquant/src/crquant/sdk/SdkRegistry.scala` | Agent API 文档 JSON（M/D/T 树） |
 | `crquant/resources/ui/assets/highcharts-plot.js` | 图表 Tab 渲染 · v1 适配 · 净值回退 |
 | `crquant/test/src/crquant/sdk/StrategySdkPlotIntegration.scala` | T.plot 集成测 |
-| `crquant/resources/strategies/momentum_top10.sc` | 内置 SDK 模板（D/M 写法） |
+| `crquant/resources/strategies/momentum_top10.sc` | 内置 SDK 模板（动量 Top10） |
+| `crquant/resources/strategies/momentum_sma.sc` | 内置 SDK 模板（动量 Top5） |
+| `crquant/src/crquant/script/StrategySourceStore.scala` | `.sc` 读写 · builtin / 用户副本 |
+| `crquant/src/crquant/agent/ScriptTools.scala` | Agent 读/校验/提议 `.sc` |
+| `crquant/test/src/crquant/script/ScOnlySourceIntegration.scala` | `.sc` only 集成测 |
 | `crquant/src/crquant/data/DataHub.scala` | 数据门面 |
 | `crquant/src/crquant/research/ResearchStore.scala` | run（backtest / **live_paper**）持久化 |
-| `crquant/src/crquant/workshop/StrategyRunner.scala` | `.sc` / `.crq` 路由 · `mode=live` |
+| `crquant/src/crquant/workshop/StrategyRunner.scala` | `.sc` SDK 路由 · `mode=live` |
 | `crquant/src/crquant/ui/StrategyBackend.scala` | `/api/strategies/*` |
 | `crquant/resources/ui/strategy.html` | 策略详情 · **图表 Tab** · 回测 + 纸面 Live |
 
@@ -254,7 +269,7 @@ T.plot(ctx, PlotInput.PanelFp(panel), PlotParams(
 | 日线源 | Qlib bin 直读，无 CSV 中间层 |
 | Bar 语义 | 后复权归一化（首日 close=1.0） |
 | 股票池 | watchlist 开发；instruments + 调仓日 PIT 生产研究 |
-| **策略源码** | **`.sc` + `import crquant.sdk._`**；CrQ 过渡只读 |
+| **策略源码** | **`.sc` + `import crquant.sdk._`**（CrQ `.crq` 已废弃删除） |
 | **策略 API** | **M/D/T Facade**（`D.*`/`M.*`/`T.*`）；`ctx.options`/`userStore`/`prepare` |
 | 撮合模型 | 日 K：登记 → **T+1 开盘**（buy=open/sell=close 可配）；volumeLimit 分单；Live/tickImmediate 即时 |
 | 策略绩效 | ResearchStore run（`backtest` / `live_paper`）；`scriptHash` 追踪源码版本 |

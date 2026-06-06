@@ -26,5 +26,5 @@
 - [x] UC2/UC3 lookback 参数
 
 ## P1 backlog
-- [ ] `MomentumFactor` → `FactorExpr.Return`
-- [ ] UC2 读 StrategySpec factorId（非仅 lookback）
+- [x] `MomentumFactor` → `FactorExpr.Return`
+- [x] UC2 读 StrategySpec factorId（非仅 lookback）

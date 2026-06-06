@@ -25,8 +25,15 @@ class WorkshopEngineIntegration extends FunSuite:
     )
     val compiled = StrategyCompiler.compile(spec, pool)
     assert(compiled.compilable)
-    assert(compiled.uc2.exists(_.topK == 5))
+    assert(compiled.uc2.exists(u => u.topK == 5 && u.factorId == "momentum"))
     assert(compiled.uc4.exists(_.fast == 5))
+
+    val retCompiled = StrategyCompiler.compile(
+      spec.copy(selection = Some(SelectionSpec("return", Map("lookbackDays" -> 30), topK = 3))),
+      pool,
+    )
+    assert(retCompiled.compilable)
+    assert(retCompiled.uc2.exists(u => u.factorId == "return" && u.lookbackDays == 30))
 
     val bad = StrategyCompiler.compile(
       spec.copy(selection = Some(SelectionSpec("low_volatility", Map.empty, topK = 5))),
@@ -35,9 +42,11 @@ class WorkshopEngineIntegration extends FunSuite:
     assert(!bad.compilable)
     assert(bad.blocks.find(_.id == "selection").exists(!_.ok))
 
-    EngineRegistry.buildFactor("momentum", Map("lookbackDays" -> 20)) match
-      case Right(f) => assert(f.name == "momentum20")
+    EngineRegistry.buildFactor("return", Map("lookbackDays" -> 20)) match
+      case Right(f) => assert(f.name == "return20")
       case Left(e)  => fail(e)
 
-    assert(QuantActions.readWatchlist(root).size >= 2)
+    val scan = QuantActions.runScan(root, topK = 3, asOf = "", pool = "watchlist", lookback = 20, factorId = "return")
+    assert(scan.ok, scan.output)
+    assert(scan.output.contains("research run:"))
   }

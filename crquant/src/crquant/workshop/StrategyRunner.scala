@@ -1,7 +1,7 @@
 package crquant.workshop
 
 import crquant.research.{AgentLink, ResearchRun}
-import crquant.script.{SourceKind, StrategyScriptRunner, StrategySourceStore}
+import crquant.script.StrategySourceStore
 import java.nio.file.Path
 
 final case class RunOverrides(
@@ -31,22 +31,14 @@ object StrategyRunner:
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
   ): Either[String, ResearchRun] =
-    StrategySourceStore.read(root, strategyId).flatMap { case (source, kind) =>
+    StrategySourceStore.read(root, strategyId).flatMap { source =>
       val live = overrides.mode.exists(m => m == "live" || m == "live_paper")
-      kind match
-        case SourceKind.Scala =>
-          if live then
-            crquant.sdk.StrategySdkRunner.runLivePaper(
-              root, entry, source, overrides, strategyId, isDefault, agentLink,
-            )
-          else
-            crquant.sdk.StrategySdkRunner.runBacktest(
-              root, entry, source, overrides, strategyId, isDefault, agentLink,
-            )
-        case SourceKind.Crq =>
-          if live then Left("live 模式仅支持 .sc SDK 策略")
-          else
-            StrategyScriptRunner.runBacktest(
-              root, entry, source, overrides, strategyId, isDefault, agentLink,
-            )
+      if live then
+        crquant.sdk.StrategySdkRunner.runLivePaper(
+          root, entry, source, overrides, strategyId, isDefault, agentLink,
+        )
+      else
+        crquant.sdk.StrategySdkRunner.runBacktest(
+          root, entry, source, overrides, strategyId, isDefault, agentLink,
+        )
     }

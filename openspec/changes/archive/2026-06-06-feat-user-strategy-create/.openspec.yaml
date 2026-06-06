@@ -1,0 +1,15 @@
+name: feat-user-strategy-create
+title: 用户策略创建与 AI 改稿
+description: 策略目录创建入口、B1 入门骨架、用户策略存储、Agent propose 扩展
+status: done
+dependencies:
+  - feat-sc-migration
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

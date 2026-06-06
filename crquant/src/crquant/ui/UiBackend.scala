@@ -34,6 +34,7 @@ object UiBackend:
     val action   = UiJson.field(body, "action").getOrElse("")
     val topK     = UiJson.intField(body, "topK").getOrElse(5)
     val lookback = UiJson.intField(body, "lookbackDays").getOrElse(20)
+    val factorId = UiJson.field(body, "factorId").getOrElse("momentum")
     val symbol   = UiJson.field(body, "symbol").getOrElse("000001")
     val asOf     = UiJson.field(body, "asOf").getOrElse("")
     val pool     = UiJson.field(body, "pool").getOrElse("watchlist")
@@ -53,13 +54,14 @@ object UiBackend:
             "asOf" -> asOf,
             "pool" -> poolLabel,
             "lookbackDays" -> lookback.toString,
+            "factorId"     -> factorId,
           ),
           s"选股 Top$topK lb$lookback ($poolLabel)",
         )
         pendingJson(p)
       case "backtest" | "mybacktest" =>
         val link = if action == "backtest" then ResearchBackend.currentAgentLink else None
-        resultJson(qa.runImmediate(action, topK, symbol, asOf, pool, lookback, link))
+        resultJson(qa.runImmediate(action, topK, symbol, asOf, pool, lookback, factorId, link))
       case other =>
         resultJson(ActionResult(false, s"未知 action: $other"))
 

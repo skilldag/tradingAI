@@ -10,7 +10,7 @@
 ## T2: 算子层
 - [x] 新增 `data/expr/FactorExpr.scala`（Field/Ref/Div/Sub/RollingMean/Return）
 - [x] 新增 `data/expr/ExprEval.scala`（单标的 + RankCross）
-- [ ] `MomentumFactor` 改用 `Return(Field("close"), n)`（仍用 TimeSeries，Expr 供 DataHub.evalCross）
+- [x] `MomentumFactor` 改用 `Return(Field("close"), n)`（score + scoreFromStore 均走 FactorExpr）
 
 ## T3: DataHub 门面
 - [x] 新增 `data/DataHub.scala`（`bars` / `loadMany` / `exists` / `evalCross`）
@@ -36,8 +36,7 @@
 ## T7: 文档与 OpenSpec
 - [x] 更新 `README.md`、`openspec/specs/crquant.md`
 - [x] 更新 `docs/USAGE-zh.md`、`todo.md`
-- [ ] `openspec archive feat-qlib-direct-read`（完成后）
 
 ## T8: 验证
 - [x] `mill crquant.test` 全绿
-- [ ] 手动：`make run` → `/data` watchlist 覆盖正常；UC 回测/选股可跑
+- [x] 手动：`make run` → `/data` watchlist 覆盖正常；UC 回测/选股可跑

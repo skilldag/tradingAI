@@ -19,4 +19,4 @@
 ## S4: Agent
 - [x] `ScriptTools` + propose/validate/read
 - [x] 更新 `QuantShellAgent` prompt
-- [ ] 废弃 Spec validate 工具（仍保留 WorkshopTools 兼容）
+- [ ] 废弃 Spec validate 工具（P2；仍保留 WorkshopTools 兼容）

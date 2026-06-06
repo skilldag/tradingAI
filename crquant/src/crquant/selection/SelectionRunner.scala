@@ -1,6 +1,7 @@
 package crquant.selection
 
 import crquant.data.{DataHub, TimeSeries}
+import crquant.workshop.EngineRegistry
 import java.nio.file.{Files, Path}
 import java.time.{Instant, LocalDate, ZoneOffset}
 import java.time.format.DateTimeFormatter
@@ -14,20 +15,23 @@ object SelectionRunner:
       asOf: Option[Instant] = None,
       topK: Int = 5,
       lookback: Int = 20,
+      factorId: String = "momentum",
       dataRoot: Path = DataHub.defaultDataRoot
   ): RankResult =
-    runSource(PoolSource.Watchlist(universePath), asOf, topK, lookback, dataRoot)
+    runSource(PoolSource.Watchlist(universePath), asOf, topK, lookback, factorId, dataRoot)
 
   def runSource(
       source: PoolSource,
       asOf: Option[Instant],
       topK: Int,
       lookback: Int,
+      factorId: String = "momentum",
       dataRoot: Path
   ): RankResult =
     val asOfLocal = asOf.map(i => i.atZone(ZoneOffset.UTC).toLocalDate)
     val uni       = Universe.load(source, dataRoot, asOfLocal)
-    val factor    = MomentumFactor(lookback)
+    val factor    = EngineRegistry.buildFactor(factorId, Map("lookbackDays" -> lookback))
+      .fold(err => throw new IllegalArgumentException(err), identity)
     val hub       = DataHub.load(dataRoot)
     val feeds     = hub.loadMany(uni.symbols)
     require(feeds.nonEmpty, s"no qlib data for pool ${PoolSource.label(source)} (root=${hub.qlibRoot})")

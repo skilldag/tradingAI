@@ -1,0 +1,41 @@
+package crquant.script
+
+import crquant.ui.StrategyBackend
+import crquant.workshop.StrategyCatalog
+import munit.FunSuite
+import java.nio.file.Files
+
+class UserStrategyCreateIntegration extends FunSuite:
+
+  test("user strategy create list read write and starter"):
+    val root     = Files.createTempDirectory("crq-user-strategy")
+    val dataRoot = root.resolve("data")
+    val id       = "my_momentum"
+
+    val created = UserStrategyStore.create(dataRoot, id, "我的动量")
+    assert(created.isRight)
+    assert(UserStrategyStore.exists(dataRoot, id))
+
+    val scPath = StrategySourceStore.userPath(dataRoot, id)
+    assert(Files.exists(scPath))
+    val starter = StrategySourceStore.starterText()
+    assert(Files.readString(scPath).contains("StrategyLifecycle"))
+    assert(starter.contains("StrategyLifecycle"))
+
+    val listJson = StrategyBackend.listJson(root)
+    assert(listJson.contains(id))
+    assert(listJson.contains(""""isUser":true"""))
+
+    assert(StrategyCatalog.resolve(dataRoot, id).isDefined)
+    assert(StrategySourceStore.knownIds(root).contains(id))
+
+    val custom = starter.replace("ctx.params.topK = 5", "ctx.params.topK = 3")
+    assert(StrategySourceStore.write(root, id, custom).isRight)
+    assert(StrategySourceStore.read(root, id).exists(_.contains("topK = 3")))
+
+    val createJson = StrategyBackend.createJson(root, """{"id":"dup_test","title":"Dup"}""")
+    assert(createJson.contains(""""ok":true"""))
+    assert(UserStrategyStore.validateNewId("dup_test", dataRoot).isLeft)
+
+    assert(StrategySourceStore.resetToStarter(root, id).isRight)
+    assert(StrategySourceStore.read(root, id).exists(_.contains("topK = 5")))

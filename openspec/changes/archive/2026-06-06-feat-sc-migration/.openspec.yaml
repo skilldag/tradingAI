@@ -1,0 +1,15 @@
+name: feat-sc-migration
+title: 废弃 CrQ，统一 .sc 策略源
+description: 删除 CrQ 运行时与 .crq 文件；StrategySourceStore 仅 .sc；builtin 用 Scala 重写
+status: pending
+dependencies:
+  - feat-ammonite-sdk
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

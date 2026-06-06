@@ -33,7 +33,7 @@ class PortfolioBacktestSpec extends FunSuite:
       TimeSeries(sym, bars)
     val feeds = Map("AAA" -> series("AAA", 2.0), "BBB" -> series("BBB", 0.1))
     val onlyA = Some((_: Instant) => Set("AAA"))
-    val res   = PortfolioBacktest.run(feeds, topK = 1, lookback = 1, universeOn = onlyA)
+    val res   = PortfolioBacktest.run(feeds, topK = 1, lookback = 5, universeOn = onlyA)
     val picks = res.rebalanceLog.filter(_._2.nonEmpty)
     assert(picks.nonEmpty)
     assert(picks.forall(_._2 == Vector("AAA")))

@@ -102,11 +102,11 @@ object EngineRegistry:
       case Right("momentum") =>
         val lookback = paramInt(params, "lookbackDays", momentumParams.head)
         if lookback < 5 || lookback > 252 then Left("momentum lookbackDays 需在 5–252")
-        else Right(MomentumFactor(lookback))
+        else Right(MomentumFactor(lookback, "momentum"))
       case Right("return") =>
         val lookback = paramInt(params, "lookbackDays", returnParams.head)
         if lookback < 5 || lookback > 252 then Left("return lookbackDays 需在 5–252")
-        else Right(MomentumFactor(lookback))
+        else Right(MomentumFactor(lookback, "return"))
       case Right(other) => Left(s"未实现的因子: $other")
 
   def validateTiming(strategyId: String, params: Map[String, Int]): Either[String, Unit] =

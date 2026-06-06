@@ -103,6 +103,7 @@ object PendingStoreJson:
     case "SaveWatchlist" => Some(PendingKind.SaveWatchlist)
     case "Scan"               => Some(PendingKind.Scan)
     case "SaveStrategyScript" => Some(PendingKind.SaveStrategyScript)
+    case "CreateUserStrategy" => Some(PendingKind.CreateUserStrategy)
     case _                    => None
 
   private def str(json: String, key: String): Option[String] =

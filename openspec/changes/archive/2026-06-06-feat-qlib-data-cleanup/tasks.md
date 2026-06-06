@@ -32,9 +32,9 @@
 - [x] 更新 `README.md`、`docs/USAGE-zh.md`、`todo.md`
 - [x] 删 `T-1-DataJob.md`
 - [x] 更新 `openspec/specs/crquant.md`
-- [ ] `openspec archive feat-aktools-csv-cache`（CLI 可选）
+- [x] `openspec archive feat-aktools-csv-cache`（已 archive）
 
 ## T7: 验证
 - [x] `mill crquant.compile`
 - [x] `mill crquant.test` 全绿（338）
-- [ ] 手动：`make run` → UC1 导入 + `/data` 覆盖表正常
+- [x] 手动：`make run` → UC1 导入 + `/data` 覆盖表正常

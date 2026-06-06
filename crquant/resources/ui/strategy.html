@@ -56,6 +56,8 @@
     }
     .source-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }
     .err-list { color: #f87171; font-size: 0.82rem; margin: 0.35rem 0; }
+    details.api-ref { margin: 0.5rem 0; font-size: 0.82rem; }
+    details.api-ref pre { max-height: 240px; font-size: 0.72rem; }
   </style>
   <script src="https://code.highcharts.com/stock/highstock.js"></script>
   <script src="/assets/equity-chart.js" defer></script>
@@ -96,16 +98,25 @@
 
     <div id="sd-panel-source" class="sd-panel">
       <section class="panel">
-        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">策略脚本（.sc / .crq）</h2>
-        <p class="hint" style="margin-top:0">Scala SDK（.sc）或 CrQ（.crq）；保存后点击「运行回测」验证。</p>
+        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">策略脚本（.sc）</h2>
+        <p class="hint" style="margin-top:0">Scala SDK（<code>import crquant.sdk._</code>）；保存后点击「运行回测」验证。</p>
+        <p class="hint" id="sourceStarterHint" style="display:none;margin-top:0">
+          已从入门模板创建。先改 <code>initialize</code> 参数，再改 <code>handleBar</code> 逻辑。
+        </p>
         <p class="hint" id="sourceStaleHint" style="display:none;margin-top:0">
           ⚠ 当前源码与默认回测所用版本不一致，概要/绩效可能已过期。请保存后重新运行回测。
         </p>
         <div class="source-actions">
           <button type="button" id="btnSaveSource">保存脚本</button>
           <button type="button" class="secondary" id="btnResetSource">重置为模板</button>
+          <button type="button" class="secondary" id="btnAiEdit">与 AI 对话改稿</button>
+          <button type="button" class="secondary" id="btnApiRef">API 参考</button>
           <span id="sourceStatus" class="empty"></span>
         </div>
+        <details class="api-ref" id="apiRefPanel" style="display:none">
+          <summary>SDK API（D / M / T）</summary>
+          <pre id="apiRefPre">加载中…</pre>
+        </details>
         <div id="sourceErrors" class="err-list"></div>
         <textarea id="sourceEditor" spellcheck="false"></textarea>
       </section>
@@ -149,8 +160,10 @@
     const SD = () => window.CrqStrategyDetail;
     const params = new URLSearchParams(location.search);
     const strategyId = params.get("id") || "momentum_top10";
+    const initialTab = params.get("tab");
     let strategy = null;
     let currentRunId = null;
+    let isUserStrategy = false;
 
     async function refreshRunSelect() {
       const res = await SD().api(`/api/strategies/${strategyId}/runs`);
@@ -202,7 +215,12 @@
         return;
       }
       strategy = res;
+      isUserStrategy = !!res.isUser;
       document.getElementById("title").textContent = res.strategy.title;
+      const starterHint = document.getElementById("sourceStarterHint");
+      starterHint.style.display = isUserStrategy && !res.defaultRunId ? "block" : "none";
+      document.getElementById("btnResetSource").textContent =
+        isUserStrategy ? "重置为入门模板" : "重置为内置模板";
       document.getElementById("meta").textContent =
         `${res.strategy.id} · 默认池 ${res.defaultPool} · ${(res.strategy.tags || []).join(" · ")}`;
       document.getElementById("summary").textContent = res.strategy.summary || "";
@@ -223,8 +241,7 @@
           : "此绩效基于默认参数运行；修改脚本后请保存并重新回测。")
         : "尚无默认回测。请运行 bootstrap 或点击「运行回测」。";
 
-      const liveBtn = document.getElementById("btnRunLive");
-      liveBtn.style.display = res.sourceKind === "sc" ? "inline-block" : "none";
+      document.getElementById("btnRunLive").style.display = "inline-block";
 
       if (res.defaultRunId) {
         await SD().loadRunPerformance(res.defaultRunId, {
@@ -256,9 +273,29 @@
     };
 
     document.getElementById("btnResetSource").onclick = async () => {
-      if (!confirm("重置为内置模板？本地修改将丢失。")) return;
-      const res = await SD().api(`/api/strategies/${strategyId}/source`);
-      if (res.ok) document.getElementById("sourceEditor").value = res.source || "";
+      const msg = isUserStrategy ? "重置为入门模板？" : "重置为内置模板？";
+      if (!confirm(msg + " 本地修改将丢失。")) return;
+      const res = await SD().api(`/api/strategies/${strategyId}/source/reset`, { method: "POST" });
+      if (res.ok) {
+        document.getElementById("sourceEditor").value = res.source || "";
+        document.getElementById("sourceStatus").textContent = "已重置";
+      } else alert(res.error || "重置失败");
+    };
+
+    document.getElementById("btnAiEdit").onclick = () => {
+      const title = strategy?.strategy?.title || strategyId;
+      location.href = `/?strategyId=${encodeURIComponent(strategyId)}&dock=chat&strategyTitle=${encodeURIComponent(title)}`;
+    };
+
+    document.getElementById("btnApiRef").onclick = async () => {
+      const panel = document.getElementById("apiRefPanel");
+      const pre = document.getElementById("apiRefPre");
+      panel.style.display = panel.open ? "block" : "block";
+      panel.open = true;
+      if (pre.dataset.loaded) return;
+      const res = await SD().api("/api/strategies/sdk-api");
+      pre.textContent = typeof res === "string" ? res : JSON.stringify(res, null, 2);
+      pre.dataset.loaded = "1";
     };
 
     async function runStrategy(mode) {
@@ -293,6 +330,9 @@
 
     document.addEventListener("DOMContentLoaded", () => {
       SD().initTabs(document.getElementById("strategyDetail"));
+      if (initialTab) {
+        document.querySelector(`.sd-tab[data-tab="${initialTab}"]`)?.click();
+      }
       document.querySelector('.sd-tab[data-tab="charts"]')?.addEventListener("click", () => {
         refreshChartsTab().catch(console.error);
       });

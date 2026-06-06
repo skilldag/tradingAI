@@ -1,6 +1,6 @@
 package crquant.sdk
 
-import crquant.script.{SourceKind, StrategySourceStore}
+import crquant.script.StrategySourceStore
 import crquant.ui.StrategyBackend
 import munit.FunSuite
 
@@ -11,9 +11,14 @@ class StrategySdkIntegration extends FunSuite:
     assert(src.isDefined)
     assert(ScalaScriptSession.validate(src.get).isRight)
 
-  test("detectKind prefers scala for sdk scripts"):
+  test("builtin momentum_sma.sc loads and validates"):
+    val src = StrategySourceStore.builtinSc("momentum_sma")
+    assert(src.isDefined)
+    assert(ScalaScriptSession.validate(src.get).isRight)
+
+  test("isScalaSource accepts sdk scripts"):
     val src = StrategySourceStore.builtinSc("momentum_top10").get
-    assertEquals(StrategySourceStore.detectKind(src), SourceKind.Scala)
+    assert(StrategySourceStore.isScalaSource(src))
 
   test("source API returns sc for builtin momentum_top10"):
     val root = java.nio.file.Files.createTempDirectory("sdk-source")
@@ -50,3 +55,9 @@ class StrategySdkIntegration extends FunSuite:
     assert(put.contains(""""sourceKind":"sc""""), put)
     val readBack = StrategySourceStore.readText(root, "momentum_top10")
     assert(readBack.exists(_.contains("StrategyLifecycle")))
+
+  test("PUT rejects non-scala source"):
+    val root = java.nio.file.Files.createTempDirectory("sdk-put-reject")
+    val body = io.circe.Json.obj("source" -> io.circe.Json.fromString("def foo(): pass")).noSpaces
+    val put  = StrategyBackend.sourcePutJson(root, "momentum_top10", body)
+    assert(put.contains(""""ok":false"""), put)

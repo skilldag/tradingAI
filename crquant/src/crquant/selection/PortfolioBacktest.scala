@@ -2,6 +2,7 @@ package crquant.selection
 
 import crquant.backtest.Analyzer
 import crquant.data.{AShareCostConfig, Bar, TimeSeries}
+import crquant.workshop.EngineRegistry
 import java.time.Instant
 
 object PortfolioBacktest:
@@ -10,6 +11,7 @@ object PortfolioBacktest:
       feeds: Map[String, TimeSeries],
       topK: Int = 5,
       lookback: Int = 20,
+      factorId: String = "momentum",
       initialCash: Double = 100_000.0,
       cost: AShareCostConfig = AShareCostConfig.Default,
       universeOn: Option[Instant => Set[String]] = None
@@ -18,7 +20,8 @@ object PortfolioBacktest:
     val days    = unionTradingDays(feeds)
     val rebDays = RebalanceSchedule.monthlyFirstTradingDays(days).toSet
     val broker  = PortfolioBroker(initialCash, cost)
-    val factor  = MomentumFactor(lookback)
+    val factor  = EngineRegistry.buildFactor(factorId, Map("lookbackDays" -> lookback))
+      .fold(err => throw new IllegalArgumentException(err), identity)
     val equity   = Vector.newBuilder[Double]
     val eqTimes  = Vector.newBuilder[Instant]
     val log      = Vector.newBuilder[(Instant, Vector[String])]

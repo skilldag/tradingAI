@@ -1,5 +1,6 @@
 package crquant.workshop
 
+import crquant.script.UserStrategyStore
 import crquant.research.ResearchRun
 import io.circe.*
 import io.circe.parser.*
@@ -80,8 +81,19 @@ object StrategyCatalog:
     ),
   )
 
+  val builtinIds: Set[String] = entries.map(_.id).toSet
+
   def get(id: String): Option[StrategyCatalogEntry] =
     entries.find(_.id == id)
+
+  def resolve(dataRoot: Path, id: String): Option[StrategyCatalogEntry] =
+    get(id).orElse(UserStrategyStore.get(dataRoot, id).map(UserStrategyStore.toCatalogEntry))
+
+  def listAll(dataRoot: Path): List[StrategyCatalogEntry] =
+    entries ++ UserStrategyStore.list(dataRoot).map(UserStrategyStore.toCatalogEntry)
+
+  def isUserStrategy(dataRoot: Path, id: String): Boolean =
+    UserStrategyStore.exists(dataRoot, id)
 
   def withDefaultRun(entry: StrategyCatalogEntry, runId: Option[String]): StrategyCatalogEntry =
     entry.copy(defaultRunId = runId)

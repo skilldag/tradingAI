@@ -9,7 +9,7 @@ import crquant.selection.{
 }
 import java.time.Instant
 
-/** 组合回测事件循环 — CrQ 与 SDK 共用 */
+/** 组合回测事件循环 — SDK 策略脚本 */
 object PortfolioBacktestLoop:
 
   def run(

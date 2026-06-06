@@ -21,5 +21,5 @@
 - [x] `mill crquant.test` 全绿（338）
 
 ## 后续（非本 change）
-- [ ] `strategy.html` Scala 语法高亮 / scriptHash 提示
-- [ ] R2: orderTargetPercent、handleOrder 回调
+- [x] `strategy.html` scriptHash 提示（feat-strategy-script S3）
+- [x] R2: orderTargetPercent、handleOrder 回调（feat-ammonite-sdk-r2）

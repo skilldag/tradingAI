@@ -11,7 +11,8 @@ object SdkRegistry:
     s"""{${EngineRegistry.capabilitiesJson.drop(1).dropRight(1)},$extra}"""
 
   def apiDocJson: String =
-    val ex = StrategySourceStoreLike.exampleSc.getOrElse("")
+    val ex      = StrategySourceStoreLike.exampleSc.getOrElse("")
+    val starter = StrategySourceStoreLike.starterSc.getOrElse("")
     s"""{
       |"namespaces":["D","M","T"],
       |"D":{"runtime":["instruments(ctx)","tradingDay","tradingDayIndex","isRebalanceDay","prevTradingDay","nextTradingDay","current","history","currentTime","canTrade","currentDt"],
@@ -32,7 +33,8 @@ object SdkRegistry:
       |"scriptExt":".sc",
       |"pattern":"import crquant.sdk._ ; object Strategy extends StrategyLifecycle",
       |"bigquantMap":${T.bigquantMapJson},
-      |"example":${jsonStr(ex)}
+      |"example":${jsonStr(ex)},
+      |"starter":${jsonStr(starter)}
       |}""".stripMargin
 
   private def jsonStr(s: String): String =
@@ -40,8 +42,11 @@ object SdkRegistry:
 
 /** 避免 SdkRegistry 依赖 script 包 */
 private object StrategySourceStoreLike:
-  def exampleSc: Option[String] =
-    val path = "/strategies/momentum_top10.sc"
+  def exampleSc: Option[String] = resourceText("/strategies/momentum_top10.sc")
+
+  def starterSc: Option[String] = resourceText("/strategies/_starter.sc")
+
+  private def resourceText(path: String): Option[String] =
     Option(getClass.getResourceAsStream(path)).map { stream =>
       try stream.readAllBytes().map(_.toChar).mkString
       finally stream.close()
