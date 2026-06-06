@@ -18,5 +18,13 @@
 - [ ] `StrategyVersionPublishIntegration` 单函数集成测试
 - [ ] `./mill crquant.test` 通过
 
-## T5: 文档
+## T5: 版本删除（仅已发布版本）
+- [ ] `StrategyVersionStore.softDeleteVersion(index)`：设 `deletedAt`，保留 snapshot/md
+- [ ] 子版本校验：`parentIndex` 指向待删 index 且未删除 → 拒绝
+- [ ] DELETE `/api/strategies/{id}/versions/{index}`
+- [ ] GET `/versions` / `getVersion` 过滤 `deletedAt`；已删 hash 返回 404
+- [ ] `strategy-version.js`：chip `⋯` / 长按 →「删除版本」+ 确认框（显示 vN 标签）
+- [ ] 删除后若当前 URL 为已删版本 → 重定向 `version=current`
+
+## T6: 文档
 - [ ] 更新 `strategy-version-chips-design.md` §4 快照时机
