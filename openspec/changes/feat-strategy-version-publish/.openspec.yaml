@@ -1,0 +1,16 @@
+name: feat-strategy-version-publish
+title: 显式策略版本发布（深度解读 Tab）
+description: 回测不再隐式建版；仅在深度解读 Tab 发布为新版本，version-index.json 为 chips 数据源
+status: draft
+dependencies:
+  - feat-strategy-insight-tab
+  - feat-strategy-version-chips
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: draft
+  - id: specs
+    status: pending
