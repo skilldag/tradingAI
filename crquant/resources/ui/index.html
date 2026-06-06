@@ -402,6 +402,7 @@
         loadAgentSession();
       }
     }
+    window.setDockExpanded = setDockExpanded;
 
     function syncDockPadding() {
       const dock = $("agentDock");
@@ -1004,16 +1005,22 @@
 
     async function loadAgentSession() {
       try {
+        if (window.CrqAgentPanel) await window.CrqAgentPanel.loadDockSession();
         const res = await api("/api/agent/session");
         chatTurns = res.turns || [];
         sessionList = res.sessions || [];
-        renderChatLog();
         renderSessionHistory();
       } catch (_) {}
     }
 
     async function newAgentSession() {
       if (busy) return;
+      if (window.CrqAgentPanel) {
+        await window.CrqAgentPanel.resetScope();
+        chatTurns = [];
+        await loadAgentSession();
+        return;
+      }
       setBusy(true);
       try {
         await api("/api/agent/session/new", { method: "POST" });
@@ -1099,6 +1106,10 @@
     }
 
     async function sendChat() {
+      if (window.CrqAgentPanel) {
+        await window.CrqAgentPanel.sendChat();
+        return;
+      }
       const msg = $("composer").value.trim();
       if (!msg || busy) return;
       setDockExpanded(true);
@@ -1112,7 +1123,7 @@
         const res = await fetch("/api/agent/chat/stream", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: msg }),
+          body: JSON.stringify({ message: msg, scopeKey: "global" }),
         });
         if (!res.ok) {
           let errMsg = res.statusText;
@@ -1320,13 +1331,8 @@
     document.addEventListener("keydown", (e) => {
       const tag = document.activeElement && document.activeElement.tagName;
       const typing = tag === "INPUT" || tag === "TEXTAREA";
-      if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
-        e.preventDefault();
-        focusComposer();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        focusComposer();
+      if (e.key === "Escape" && isDockExpanded()) {
+        setDockExpanded(false);
       }
     });
 
@@ -1339,9 +1345,15 @@
     if (urlCtx.get("dock") === "chat") setDockExpanded(true, false);
     const ctxStrategyId = urlCtx.get("strategyId");
     if (ctxStrategyId) {
-      const ctxTitle = urlCtx.get("strategyTitle") || ctxStrategyId;
-      $("composer").value =
-        `我正在编辑策略「${ctxTitle}」（id=${ctxStrategyId}）。请根据我的需求修改 .sc 脚本。\n改稿前先 crquant_read_strategy_script；完成后 crquant_validate_strategy_script 再 crquant_propose_strategy_script。`;
+      window.CrqAgentContext = {
+        scopeKey: "strategy:" + ctxStrategyId,
+        strategyTitle: urlCtx.get("strategyTitle") || ctxStrategyId,
+        hint:
+          "我正在编辑策略「" + (urlCtx.get("strategyTitle") || ctxStrategyId) + "」（id=" + ctxStrategyId + "）。请根据我的需求修改 .sc 脚本。\n改稿前先 crquant_read_strategy_script；完成后 crquant_validate_strategy_script 再 crquant_propose_strategy_script。",
+      };
+      const openPanel = () => window.CrqAgentPanel && window.CrqAgentPanel.open();
+      if (window.CrqAgentPanel) openPanel();
+      else window.addEventListener("load", openPanel);
     }
     syncDockPadding();
     initUcCollapse();
@@ -1350,6 +1362,31 @@
     loadWorkshopCapabilities().then(() => restoreWorkshopDraft());
     loadAgentSession();
     refresh().then(() => loadLatestBacktestChart());
+
+    if (window.CrqAgentPanel) {
+      window.CrqAgentPanel.bindDock({
+        chatLog: $("chatLog"),
+        composer: $("composer"),
+        newBtn: $("btnNewSession"),
+        getScope: () => "global",
+        onBeforeSend: () => setDockExpanded(true),
+        onAfterSend: refresh,
+        setBusy: setBusy,
+      });
+    } else {
+      window.addEventListener("load", () => {
+        if (!window.CrqAgentPanel) return;
+        window.CrqAgentPanel.bindDock({
+          chatLog: $("chatLog"),
+          composer: $("composer"),
+          newBtn: $("btnNewSession"),
+          getScope: () => "global",
+          onBeforeSend: () => setDockExpanded(true),
+          onAfterSend: refresh,
+          setBusy: setBusy,
+        });
+      });
+    }
 
     async function loadLatestBacktestChart() {
       try {

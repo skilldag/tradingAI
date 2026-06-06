@@ -165,6 +165,16 @@
     let currentRunId = null;
     let isUserStrategy = false;
 
+    function syncAgentContext() {
+      const title = strategy?.strategy?.title || strategyId;
+      window.CrqAgentContext = {
+        scopeKey: "strategy:" + strategyId,
+        strategyTitle: title,
+        hint:
+          "我正在编辑策略「" + title + "」（id=" + strategyId + "）。请根据我的需求修改 .sc 脚本。\n改稿前先 crquant_read_strategy_script；完成后 crquant_validate_strategy_script 再 crquant_propose_strategy_script。",
+      };
+    }
+
     async function refreshRunSelect() {
       const res = await SD().api(`/api/strategies/${strategyId}/runs`);
       const sel = document.getElementById("runSelect");
@@ -251,6 +261,7 @@
       }
       await refreshRunSelect();
       await refreshChartsTab();
+      syncAgentContext();
     }
 
     document.getElementById("btnSaveSource").onclick = async () => {
@@ -283,8 +294,8 @@
     };
 
     document.getElementById("btnAiEdit").onclick = () => {
-      const title = strategy?.strategy?.title || strategyId;
-      location.href = `/?strategyId=${encodeURIComponent(strategyId)}&dock=chat&strategyTitle=${encodeURIComponent(title)}`;
+      if (window.CrqAgentPanel) window.CrqAgentPanel.open();
+      else alert("AI 面板加载中，请稍候重试");
     };
 
     document.getElementById("btnApiRef").onclick = async () => {
@@ -337,6 +348,10 @@
         refreshChartsTab().catch(console.error);
       });
       loadStrategy().catch(console.error);
+    });
+
+    window.addEventListener("crquant:strategy-updated", (e) => {
+      if (e.detail && e.detail.strategyId === strategyId) loadStrategy().catch(console.error);
     });
   </script>
 </body>

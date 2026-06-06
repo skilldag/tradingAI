@@ -21,6 +21,12 @@ final class AgentSessionHandler extends HttpHandler:
       case "/api/agent/session/activate" =>
         if ex.getRequestMethod != "POST" then methodNotAllowed(ex)
         else handleActivate(ex)
+      case "/api/agent/session/scope" =>
+        if ex.getRequestMethod != "POST" then methodNotAllowed(ex)
+        else handleScope(ex)
+      case "/api/agent/session/reset" =>
+        if ex.getRequestMethod != "POST" then methodNotAllowed(ex)
+        else handleReset(ex)
       case _ =>
         LocalUiServer.respondJson(ex, 404, """{"error":"not found"}""")
 
@@ -39,6 +45,22 @@ final class AgentSessionHandler extends HttpHandler:
       LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"sessionId required"}""")
     else
       LocalUiServer.respondJson(ex, 200, ResearchBackend.activateSessionJson(id))
+
+  private def handleScope(ex: HttpExchange): Unit =
+    val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
+    val key  = parse(body).flatMap(_.hcursor.get[String]("scopeKey")).getOrElse("").trim
+    if key.isEmpty then
+      LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
+    else
+      LocalUiServer.respondJson(ex, 200, AgentSessionJson.scopeJson(AgentSessionHolder.store, key))
+
+  private def handleReset(ex: HttpExchange): Unit =
+    val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
+    val key  = parse(body).flatMap(_.hcursor.get[String]("scopeKey")).getOrElse("").trim
+    if key.isEmpty then
+      LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
+    else
+      LocalUiServer.respondJson(ex, 200, AgentSessionJson.resetScopeJson(AgentSessionHolder.store, key))
 
   private def methodNotAllowed(ex: HttpExchange): Unit =
     LocalUiServer.respondJson(ex, 405, """{"error":"method not allowed"}""")

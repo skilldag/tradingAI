@@ -1,0 +1,15 @@
+name: feat-agent-panel-scope
+title: 全站 Agent 浮层与 Scope 会话
+description: 策略改稿不跳转；全站 AI 浮层；按 strategy/global scope 自动切换会话
+status: done
+dependencies:
+  - feat-agent-session
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

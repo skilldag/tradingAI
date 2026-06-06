@@ -19,6 +19,7 @@ final case class ChatSessionNode(
     id: String,
     label: String = "",
     summary: String = "",
+    scopeKey: Option[String] = None,
     turns: List[ChatMessage] = Nil,
     plans: List[PlanRef] = Nil,
     lastCompactedUserTurn: Int = 0,
@@ -52,6 +53,7 @@ final case class SessionListEntry(
     summaryPreview: String,
     updatedAt: Long,
     active: Boolean,
+    scopeKey: Option[String] = None,
 )
 
 object SessionListEntry:

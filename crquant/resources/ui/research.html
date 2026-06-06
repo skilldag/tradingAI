@@ -85,7 +85,7 @@
         <textarea id="noteInput" placeholder="记录心得，如：60 日比 20 日回撤更小…"></textarea>
         <div class="row">
           <button type="button" id="btnSaveNote">保存笔记</button>
-          <button type="button" class="secondary" id="btnAgent" style="display:none">打开当时对话</button>
+          <button type="button" class="secondary" id="btnAgent" style="display:none">AI 对话</button>
           <button type="button" class="secondary" id="btnDelete">删除</button>
         </div>
       </div>
@@ -237,12 +237,17 @@
       document.getElementById("noteInput").value = run.note || "";
       document.getElementById("compareTable").style.display = "none";
       const agentBtn = document.getElementById("btnAgent");
-      if (run.agentLink && run.agentLink.sessionId) {
+      if (run.strategyId) {
         agentBtn.style.display = "inline-block";
-        agentBtn.dataset.sessionId = run.agentLink.sessionId;
-        agentBtn.title = run.agentLink.label || run.agentLink.sessionId;
+        agentBtn.title = "策略 " + run.strategyId;
+        window.CrqAgentContext = {
+          scopeKey: "strategy:" + run.strategyId,
+          strategyTitle: run.projectTitle || run.strategyId,
+        };
       } else {
-        agentBtn.style.display = "none";
+        agentBtn.style.display = "inline-block";
+        agentBtn.title = "通用对话";
+        window.CrqAgentContext = { scopeKey: "global" };
       }
       const curveRes = await api(`/api/research/runs/${id}/curve`);
       drawMultiCurves(curveRes.ok && curveRes.curve ? [{ values: curveRes.curve.values, dates: curveRes.curve.dates }] : []);
@@ -293,16 +298,9 @@
       });
       await loadRuns();
     };
-    document.getElementById("btnAgent").onclick = async () => {
-      const sid = document.getElementById("btnAgent").dataset.sessionId;
-      if (!sid) return;
-      const res = await api("/api/agent/session/activate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sessionId: sid }),
-      });
-      if (res.ok) window.location.href = "/";
-      else alert("无法切换会话（可能已删除）");
+    document.getElementById("btnAgent").onclick = () => {
+      if (window.CrqAgentPanel) window.CrqAgentPanel.open();
+      else alert("AI 面板加载中，请稍候重试");
     };
     document.getElementById("btnDelete").onclick = async () => {
       if (!selectedId || !confirm("删除这条研究记录？")) return;

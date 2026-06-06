@@ -19,6 +19,7 @@ final class AgentChatHandler(root: Path) extends HttpHandler:
         LocalUiServer.respondJson(ex, 400, """{"error":"empty message"}""")
       else
         val store = AgentSessionHolder.store
+        UiJson.field(body, "scopeKey").filter(_.nonEmpty).foreach(store.activateScope)
         val agent = QuantShellAgent(root, store)
         if !agent.isConfigured then
           LocalUiServer.respondJson(

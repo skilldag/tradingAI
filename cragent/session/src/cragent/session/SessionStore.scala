@@ -40,6 +40,25 @@ final class SessionStore(dir: String = SessionStore.defaultDir):
       save()
       true
 
+  def sessionForScope(key: String): ChatSessionNode =
+    tree.sessions.find(s => s.scopeKey.contains(key)) match
+      case Some(s) => s
+      case None    => adoptOrCreateScoped(key)
+
+  def activateScope(key: String): ChatSessionNode =
+    val session = sessionForScope(key)
+    tree = tree.copy(activeSessionId = session.id)
+    save()
+    session
+
+  def resetScopeTurns(key: String): Boolean =
+    tree.sessions.find(s => s.scopeKey.contains(key)) match
+      case None => false
+      case Some(s) =>
+        updateActive(s.copy(turns = Nil, label = "", lastCompactedUserTurn = 0).touch())
+        save()
+        true
+
   def listSessions(): List[SessionListEntry] =
     val activeId = tree.activeSessionId
     tree.sessions.sortBy(-_.updatedAt).map { s =>
@@ -52,6 +71,7 @@ final class SessionStore(dir: String = SessionStore.defaultDir):
         summaryPreview = truncatePreview(previewSource),
         updatedAt = s.updatedAt,
         active = s.id == activeId,
+        scopeKey = s.scopeKey,
       )
     }
 
@@ -152,6 +172,26 @@ final class SessionStore(dir: String = SessionStore.defaultDir):
       sessions = tree.sessions :+ node,
       activeSessionId = id,
     )
+
+  private def adoptOrCreateScoped(key: String): ChatSessionNode =
+    if key == "global" then adoptLegacyGlobal().getOrElse(createScoped(key))
+    else createScoped(key)
+
+  private def createScoped(key: String): ChatSessionNode =
+    val id = s"s_${System.currentTimeMillis()}_${randomHex(3)}"
+    val node = ChatSessionNode(id = id, scopeKey = Some(key))
+    tree = tree.copy(sessions = tree.sessions :+ node, activeSessionId = id)
+    save()
+    node
+
+  private def adoptLegacyGlobal(): Option[ChatSessionNode] =
+    val unscoped = tree.sessions.filter(s => s.scopeKey.isEmpty && s.turns.nonEmpty)
+    if unscoped.size == 1 then
+      val adopted = unscoped.head.copy(scopeKey = Some("global")).touch()
+      updateActive(adopted)
+      save()
+      Some(adopted)
+    else None
 
   private def randomHex(bytes: Int): String =
     val arr = Array.fill[Byte](bytes)(0)

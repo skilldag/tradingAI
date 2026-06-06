@@ -34,6 +34,8 @@ object LocalUiServer:
     server.createContext("/api/agent/session/new", sessionHandler)
     server.createContext("/api/agent/session/merge", sessionHandler)
     server.createContext("/api/agent/session/activate", sessionHandler)
+    server.createContext("/api/agent/session/scope", sessionHandler)
+    server.createContext("/api/agent/session/reset", sessionHandler)
     server.createContext("/api/plan", new PlanApiHandler(root))
     server.createContext("/api/workshop/capabilities", new WorkshopCapabilitiesHandler(root))
     server.createContext("/api/workshop/validate", new WorkshopValidateHandler(root))
@@ -150,7 +152,7 @@ object LocalUiServer:
         respond(ex, 200, "application/json", DataDashboard.json(root))
 
   def respondJson(ex: HttpExchange, code: Int, body: String): Unit =
-    respond(ex, code, "application/json", body)
+    respond(ex, code, "application/json; charset=utf-8", body)
 
   private def respond(ex: HttpExchange, code: Int, contentType: String, body: String): Unit =
     respond(ex, code, contentType, body.getBytes("UTF-8"))

@@ -43,6 +43,7 @@
       <a class="app-brand" href="/">crquant</a>
       <nav class="app-menu" aria-label="主导航">${mainHtml}</nav>
       <span class="app-nav-spacer"></span>
+      <button type="button" class="app-nav-ai" id="btnGlobalAi" title="AI 对话 (/)">AI</button>
     </div>
     <nav class="app-submenu" aria-label="用例导航">${subHtml}</nav>
   `;
@@ -87,4 +88,30 @@
       requestAnimationFrame(() => document.getElementById(hash).scrollIntoView({ block: "start" }));
     }
   }
+
+  const panelCss = document.createElement("link");
+  panelCss.rel = "stylesheet";
+  panelCss.href = "/assets/agent-panel.css";
+  document.head.appendChild(panelCss);
+
+  const panelJs = document.createElement("script");
+  panelJs.src = "/assets/agent-panel.js";
+  panelJs.onload = function () {
+    const btn = document.getElementById("btnGlobalAi");
+    if (btn) btn.onclick = () => window.CrqAgentPanel && window.CrqAgentPanel.open();
+  };
+  document.body.appendChild(panelJs);
+
+  document.addEventListener("keydown", (e) => {
+    const tag = document.activeElement && document.activeElement.tagName;
+    const typing = tag === "INPUT" || tag === "TEXTAREA";
+    if (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      window.CrqAgentPanel && window.CrqAgentPanel.open();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      window.CrqAgentPanel && window.CrqAgentPanel.open();
+    }
+  });
 })();
