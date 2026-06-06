@@ -1,0 +1,15 @@
+name: feat-m-derived-join-t-plot
+title: M derived/join + T.plot BigQuant 对齐
+description: derivedFeatureExtractor · join · T.plot
+status: done
+dependencies:
+  - feat-ammonite-sdk
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

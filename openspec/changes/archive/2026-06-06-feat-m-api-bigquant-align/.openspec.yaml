@@ -1,0 +1,15 @@
+name: feat-m-api-bigquant-align
+title: M API BigQuant 对齐（portfolio + 研究 bulk）
+description: M.portfolio · generalFeatureExtractor · filter · rankCrossSection
+status: done
+dependencies:
+  - feat-ammonite-sdk
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

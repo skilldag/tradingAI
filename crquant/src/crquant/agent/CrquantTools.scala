@@ -22,6 +22,7 @@ object CrquantTools:
     registry.register(new RunPortfolioBacktestTool(qa))
     registry.register(new RunSingleBacktestTool(qa))
     WorkshopTools.register(registry, root)
+    ScriptTools.register(registry, qa, root)
 
 // ==================== 只读 ====================
 

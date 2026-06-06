@@ -1,0 +1,13 @@
+name: feat-ammonite-sdk-r2
+title: 策略 SDK R2（下单 + 回报 + userStore）
+description: orderTargetPercent 等细粒度下单、handleOrder/handleTrade、userStore 持久化
+status: in_progress
+dependencies:
+  - feat-ammonite-sdk
+artifacts:
+  - id: proposal
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

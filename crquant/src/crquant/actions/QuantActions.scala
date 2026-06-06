@@ -32,6 +32,12 @@ final class QuantActions(val root: Path, private val store: PendingStore):
             val pool     = p.payload.getOrElse("pool", "watchlist")
             val lookback = p.payload.getOrElse("lookbackDays", "20").toIntOption.getOrElse(20)
             QuantActions.runScan(root, topK, asOf, pool, lookback, agentLink)
+          case PendingKind.SaveStrategyScript =>
+            val sid    = p.payload.getOrElse("strategyId", "")
+            val source = p.payload.getOrElse("source", "")
+            crquant.script.StrategySourceStore.write(root, sid, source) match
+              case Left(err) => ActionResult(false, err)
+              case Right(_)  => ActionResult(true, s"已保存策略脚本 $sid")
         store.remove(id)
         r
 

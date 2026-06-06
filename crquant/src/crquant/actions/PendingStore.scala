@@ -101,8 +101,9 @@ object PendingStoreJson:
   private def parseKind(s: String): Option[PendingKind] = s match
     case "InitPool"      => Some(PendingKind.InitPool)
     case "SaveWatchlist" => Some(PendingKind.SaveWatchlist)
-    case "Scan"          => Some(PendingKind.Scan)
-    case _               => None
+    case "Scan"               => Some(PendingKind.Scan)
+    case "SaveStrategyScript" => Some(PendingKind.SaveStrategyScript)
+    case _                    => None
 
   private def str(json: String, key: String): Option[String] =
     s""""$key"\\s*:\\s*"([^"]*)"""".r.findFirstMatchIn(json).map(_.group(1))
@@ -129,4 +130,4 @@ object PendingStoreJson:
     objs
 
   private def esc(s: String): String =
-    s.replace("\\", "\\\\").replace("\"", "\\\"")
+    s.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n").replace("\r", "")

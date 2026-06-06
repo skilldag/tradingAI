@@ -1,0 +1,15 @@
+name: feat-d-api-bigquant-align
+title: D API BigQuant 对齐（bulk + 因子计算）
+description: D.tradingDays/instruments/historyData/features/factorValues + FactorCatalog 统一
+status: done
+dependencies:
+  - feat-ammonite-sdk
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

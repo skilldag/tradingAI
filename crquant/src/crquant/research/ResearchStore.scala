@@ -34,6 +34,7 @@ object ResearchStore:
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
       projectTitle: String = "",
+      scriptHash: Option[String] = None,
   ): ResearchRun =
     val id    = newRunId()
     val dates = equityTimes.map(t => Ymd.format(t.atZone(ZoneOffset.UTC).toLocalDate))
@@ -59,6 +60,49 @@ object ResearchStore:
       note = "",
       strategyId = strategyId,
       isDefault = isDefault,
+      scriptHash = scriptHash,
+    )
+    writeRun(dataRoot, run)
+    run
+
+  def appendLivePaper(
+      dataRoot: Path,
+      params: RunParams,
+      result: crquant.sdk.PortfolioLiveResult,
+      equityTimes: Vector[Instant],
+      trades: Vector[PortfolioTrade] = Vector.empty,
+      strategyId: Option[String] = None,
+      isDefault: Boolean = false,
+      agentLink: Option[AgentLink] = None,
+      projectTitle: String = "",
+      scriptHash: Option[String] = None,
+  ): ResearchRun =
+    val id    = newRunId()
+    val dates = equityTimes.map(t => Ymd.format(t.atZone(ZoneOffset.UTC).toLocalDate))
+    val curve = EquityCurveArtifact(id, dates, result.equityCurve)
+    val curveRel = s"curves/$id.json"
+    writeCurve(dataRoot, curve)
+    val tradesRel =
+      if trades.nonEmpty then
+        TradesArtifact.write(dataRoot, TradesArtifact(id, trades))
+        Some(s"trades/$id.json")
+      else None
+    val haltNote = result.haltReason.map(r => s"halted: $r").getOrElse("")
+    val run = ResearchRun(
+      id = id,
+      createdAt = Instant.now(),
+      kind = "live_paper",
+      projectId = "default",
+      projectTitle = if projectTitle.nonEmpty then projectTitle else defaultProjectTitle(params),
+      params = params,
+      specSnapshot = None,
+      stats = Some(RunStats.from(result.stats)),
+      artifacts = RunArtifacts(equityCurve = Some(curveRel), selectionCsv = None, trades = tradesRel),
+      agentLink = agentLink,
+      note = haltNote,
+      strategyId = strategyId,
+      isDefault = isDefault,
+      scriptHash = scriptHash,
     )
     writeRun(dataRoot, run)
     run

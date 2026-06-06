@@ -1,0 +1,6 @@
+- [x] TransformConfig + MTransform
+- [x] MDerivedExprParser v2 (shift, *, literals, parens)
+- [x] MShift + MUserFeatures
+- [x] FeaturePanelCodec + Mcached
+- [x] M / SdkRegistry / T.stockRankerDefaultRules
+- [x] StrategySdkM3Integration

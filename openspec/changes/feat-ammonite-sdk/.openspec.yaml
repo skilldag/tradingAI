@@ -1,0 +1,15 @@
+name: feat-ammonite-sdk
+title: 策略 SDK + Ammonite 脚本（.sc）
+description: crquant.sdk R1 + Scala 脚本加载 + 组合回测；CrQ fallback
+status: in_progress
+dependencies:
+  - feat-strategy-script
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

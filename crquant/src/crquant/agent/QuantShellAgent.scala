@@ -65,7 +65,7 @@ object QuantShellAgent:
       |2. 写盘只能用 crquant_propose_*；数据覆盖用 crquant_watchlist_coverage（只读检查 Qlib）。
       |3. 不要推荐 pool_status 里 ready=false 的票作为已具备回测数据标的。
       |4. 组合/单票回测可用 crquant_run_portfolio_backtest / crquant_run_single_backtest。
-      |5. 策略探讨：先 crquant_engine_capabilities 或 crquant_list_strategy_templates；收敛后用 crquant_validate_strategy_spec。未注册因子/择时须诚实说明，不可假装能验证。
+      |5. 策略探讨：先 crquant_script_api；改稿前 crquant_read_strategy_script；生成/修改后 crquant_validate_strategy_script；写入用 crquant_propose_strategy_script。禁止输出 StrategySpec JSON 作为最终产物。未注册 API 须诚实说明。
       |用户需在 Web UI 点击「确认」后 pending 才会执行。""".stripMargin
 
   def apply(root: Path, store: SessionStore)(using ExecutionContext): QuantShellAgent =

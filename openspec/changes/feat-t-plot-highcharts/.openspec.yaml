@@ -1,0 +1,15 @@
+name: feat-t-plot-highcharts
+title: T.plot Highcharts 对齐（SDK + UI）
+description: DataFrame → Highcharts JSON · 策略页图表 Tab · PlotConverter
+status: done
+dependencies:
+  - feat-m-derived-join-t-plot
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

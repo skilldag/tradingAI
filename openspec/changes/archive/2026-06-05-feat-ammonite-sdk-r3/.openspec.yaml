@@ -1,0 +1,13 @@
+name: feat-ammonite-sdk-r3
+title: 策略 SDK R3（对齐 BigQuant P1–P2）
+description: order_value/percent、撤单、rebalance 可配置、权重表调仓、ExprEval 因子、log/限价
+status: in_progress
+dependencies:
+  - feat-ammonite-sdk-r2
+artifacts:
+  - id: proposal
+    status: done
+  - id: tasks
+    status: in_progress
+  - id: specs
+    status: done

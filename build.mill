@@ -69,7 +69,10 @@ object crquant extends ScalaModule:
   def scalaVersion = "3.8.3"
   def moduleDeps = Seq(cragentCore, cragentSession, cragentGraph, cragentRunsvc)
   def mainClass = Some("examples.HelloQuant")
-  def mvnDeps = Seq(mvn"org.scalanlp::breeze:2.1.0")
+  def mvnDeps = Seq(
+    mvn"org.scalanlp::breeze:2.1.0",
+    mvn"org.scala-lang::scala3-compiler:3.8.3",
+  )
   object test extends ScalaTests:
     def mvnDeps = Seq(mvn"org.scalameta::munit:1.1.0")
     def testFramework = "munit.Framework"

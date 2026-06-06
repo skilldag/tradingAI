@@ -21,7 +21,8 @@
     .head-spacer { flex: 1; }
     button { background: var(--accent); color: #fff; border: none; padding: 0.45rem 0.9rem; border-radius: 6px; cursor: pointer; font-size: 0.88rem; }
     button.secondary { background: #2a3548; }
-    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.live { background: #2a6e4a; }
+    button.live:hover { background: #35885c; }
     a { color: var(--accent); }
     .tabs { display: flex; gap: 0.25rem; border-bottom: 1px solid #2a3548; margin-bottom: 1rem; }
     .sd-tab {
@@ -40,13 +41,25 @@
       font-size: 0.78rem; white-space: pre-wrap; margin: 0.5rem 0;
     }
     canvas { width: 100%; height: 220px; background: #0f1419; border-radius: 8px; border: 1px solid #2a3548; }
+    #plotContainer { width: 100%; min-height: 400px; background: #0f1419; border-radius: 8px; border: 1px solid #2a3548; margin-top: 0.5rem; }
+    .plot-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.5rem; }
+    .plot-toolbar select { background: #0f1419; color: var(--text); border: 1px solid #2a3548; border-radius: 6px; padding: 0.35rem 0.5rem; min-width: 280px; }
     table { width: 100%; border-collapse: collapse; font-size: 0.85rem; margin-top: 0.5rem; }
     th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #2a3548; }
     .hint { font-size: 0.82rem; color: var(--warn); margin: 0.5rem 0; }
     .empty { color: var(--muted); font-size: 0.88rem; }
-    select { background: #0f1419; border: 1px solid #2a3548; color: var(--text); padding: 0.35rem 0.5rem; border-radius: 6px; }
+    textarea#sourceEditor {
+      width: 100%; min-height: 320px; background: #0f1419; color: var(--text);
+      border: 1px solid #2a3548; border-radius: 8px; padding: 0.75rem;
+      font-family: ui-monospace, monospace; font-size: 0.78rem; line-height: 1.45;
+      resize: vertical;
+    }
+    .source-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }
+    .err-list { color: #f87171; font-size: 0.82rem; margin: 0.35rem 0; }
   </style>
+  <script src="https://code.highcharts.com/stock/highstock.js"></script>
   <script src="/assets/equity-chart.js" defer></script>
+  <script src="/assets/highcharts-plot.js" defer></script>
   <script src="/assets/strategy-detail.js" defer></script>
   <script src="/assets/nav.js" defer></script>
 </head>
@@ -59,6 +72,7 @@
     <span class="head-spacer"></span>
     <a href="/strategies"><button type="button" class="secondary">← 策略列表</button></a>
     <button type="button" id="btnRun">运行回测</button>
+    <button type="button" class="live secondary" id="btnRunLive" title="历史 tick 回放 + 即时撮合" style="display:none">纸面 Live</button>
     <a href="/#uc15"><button type="button" class="secondary">去工坊</button></a>
   </div>
 
@@ -67,6 +81,7 @@
       <button type="button" class="sd-tab active" data-tab="overview">概要</button>
       <button type="button" class="sd-tab" data-tab="source">源码</button>
       <button type="button" class="sd-tab" data-tab="perf">绩效</button>
+      <button type="button" class="sd-tab" data-tab="charts">图表</button>
       <button type="button" class="sd-tab" data-tab="insight">深度解读</button>
     </nav>
 
@@ -81,10 +96,18 @@
 
     <div id="sd-panel-source" class="sd-panel">
       <section class="panel">
-        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">StrategySpec（Scala 引擎输入）</h2>
-        <pre id="specJson"></pre>
-        <h2 style="font-size:0.95rem;margin:0.75rem 0 0.5rem">可读说明</h2>
-        <pre id="sourceText"></pre>
+        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">策略脚本（.sc / .crq）</h2>
+        <p class="hint" style="margin-top:0">Scala SDK（.sc）或 CrQ（.crq）；保存后点击「运行回测」验证。</p>
+        <p class="hint" id="sourceStaleHint" style="display:none;margin-top:0">
+          ⚠ 当前源码与默认回测所用版本不一致，概要/绩效可能已过期。请保存后重新运行回测。
+        </p>
+        <div class="source-actions">
+          <button type="button" id="btnSaveSource">保存脚本</button>
+          <button type="button" class="secondary" id="btnResetSource">重置为模板</button>
+          <span id="sourceStatus" class="empty"></span>
+        </div>
+        <div id="sourceErrors" class="err-list"></div>
+        <textarea id="sourceEditor" spellcheck="false"></textarea>
       </section>
     </div>
 
@@ -95,9 +118,23 @@
           <select id="runSelect"></select>
         </div>
         <div class="stats" id="perfStats"></div>
+        <p class="hint" id="perfRunNote" style="display:none;margin-top:0"></p>
         <canvas id="perfChart" width="640" height="220"></canvas>
         <h2 style="font-size:0.95rem;margin:0.75rem 0 0.35rem">成交明细</h2>
         <div id="tradesTable"></div>
+      </section>
+    </div>
+
+    <div id="sd-panel-charts" class="sd-panel">
+      <section class="panel">
+        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">策略图表</h2>
+        <p class="hint" style="margin-top:0"><code>T.plot</code> 为自定义图；无自定义时显示默认净值曲线。绩效 Tab 为 canvas 简图。</p>
+        <div class="plot-toolbar">
+          <label>图表</label>
+          <select id="plotSelect"></select>
+        </div>
+        <p class="meta" id="plotMeta"></p>
+        <div id="plotContainer"></div>
       </section>
     </div>
 
@@ -130,7 +167,8 @@
       runs.filter((r) => r.id !== defaultId).forEach((r) => {
         const o = document.createElement("option");
         o.value = r.id;
-        o.textContent = `${r.id.slice(0, 12)}… ${new Date(r.createdAt).toLocaleDateString("zh-CN")}`;
+        const kind = r.kind === "live_paper" ? "Live" : "BT";
+        o.textContent = `[${kind}] ${r.id.slice(0, 12)}… ${new Date(r.createdAt).toLocaleDateString("zh-CN")}`;
         sel.appendChild(o);
       });
       currentRunId = sel.value || defaultId || (runs[0] && runs[0].id);
@@ -145,6 +183,15 @@
         stats: document.getElementById("perfStats"),
         chart: document.getElementById("perfChart"),
         trades: document.getElementById("tradesTable"),
+        note: document.getElementById("perfRunNote"),
+      });
+    }
+
+    async function refreshChartsTab() {
+      if (!window.CrqHighchartsPlot || !strategy) return;
+      await window.CrqHighchartsPlot.init(strategyId, "plotSelect", "plotContainer", "plotMeta", {
+        defaultRunId: strategy.defaultRunId || null,
+        fallbackRunId: currentRunId || null,
       });
     }
 
@@ -159,12 +206,25 @@
       document.getElementById("meta").textContent =
         `${res.strategy.id} · 默认池 ${res.defaultPool} · ${(res.strategy.tags || []).join(" · ")}`;
       document.getElementById("summary").textContent = res.strategy.summary || "";
-      document.getElementById("specJson").textContent = JSON.stringify(res.spec, null, 2);
-      document.getElementById("sourceText").textContent = res.sourceText || "";
+      document.getElementById("sourceEditor").value = res.source || "";
+      document.getElementById("sourceStatus").textContent = res.sourceHash
+        ? `hash ${res.sourceHash.slice(0, 16)}…`
+        : "";
+      const staleEl = document.getElementById("sourceStaleHint");
+      if (res.sourceStale) {
+        staleEl.style.display = "block";
+      } else {
+        staleEl.style.display = "none";
+      }
       document.getElementById("interpretation").textContent = res.strategy.interpretation || "";
       document.getElementById("defaultHint").textContent = res.defaultRunId
-        ? "此绩效基于默认参数运行；修改参数请点击「运行回测」。"
+        ? (res.sourceStale
+          ? "⚠ 源码已变更，默认绩效基于旧 scriptHash。请重新回测。"
+          : "此绩效基于默认参数运行；修改脚本后请保存并重新回测。")
         : "尚无默认回测。请运行 bootstrap 或点击「运行回测」。";
+
+      const liveBtn = document.getElementById("btnRunLive");
+      liveBtn.style.display = res.sourceKind === "sc" ? "inline-block" : "none";
 
       if (res.defaultRunId) {
         await SD().loadRunPerformance(res.defaultRunId, {
@@ -173,31 +233,69 @@
         });
       }
       await refreshRunSelect();
+      await refreshChartsTab();
     }
 
-    document.getElementById("btnRun").onclick = async () => {
-      const btn = document.getElementById("btnRun");
+    document.getElementById("btnSaveSource").onclick = async () => {
+      const src = document.getElementById("sourceEditor").value;
+      const res = await SD().api(`/api/strategies/${strategyId}/source`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: src }),
+      });
+      const errEl = document.getElementById("sourceErrors");
+      if (!res.ok) {
+        errEl.textContent = res.error || "保存失败";
+        return;
+      }
+      errEl.textContent = res.valid ? "" : (res.errors || []).map((e) => `L${e.line}: ${e.msg}`).join("\n");
+      document.getElementById("sourceStatus").textContent = res.valid
+        ? `已保存 · ${res.sourceHash.slice(0, 16)}…`
+        : `已保存草稿（有校验错误）`;
+      await loadStrategy();
+    };
+
+    document.getElementById("btnResetSource").onclick = async () => {
+      if (!confirm("重置为内置模板？本地修改将丢失。")) return;
+      const res = await SD().api(`/api/strategies/${strategyId}/source`);
+      if (res.ok) document.getElementById("sourceEditor").value = res.source || "";
+    };
+
+    async function runStrategy(mode) {
+      const isLive = mode === "live";
+      const btn = document.getElementById(isLive ? "btnRunLive" : "btnRun");
+      const other = document.getElementById(isLive ? "btnRun" : "btnRunLive");
+      const label = isLive ? "纸面 Live" : "运行回测";
       btn.disabled = true;
-      btn.textContent = "运行中…";
+      other.disabled = true;
+      btn.textContent = isLive ? "Live 运行中…" : "运行中…";
       try {
         const res = await SD().api(`/api/strategies/${strategyId}/run`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: "{}",
+          body: JSON.stringify(isLive ? { mode: "live" } : {}),
         });
-        if (!res.ok) alert(res.error || "回测失败");
+        if (!res.ok) alert(res.error || (isLive ? "Live 运行失败" : "回测失败"));
         else {
+          if (isLive && res.note) alert(`Live：${res.note}`);
           await loadStrategy();
           document.querySelector('.sd-tab[data-tab="perf"]').click();
         }
       } finally {
         btn.disabled = false;
-        btn.textContent = "运行回测";
+        other.disabled = false;
+        btn.textContent = label;
       }
-    };
+    }
+
+    document.getElementById("btnRun").onclick = () => runStrategy("backtest");
+    document.getElementById("btnRunLive").onclick = () => runStrategy("live");
 
     document.addEventListener("DOMContentLoaded", () => {
       SD().initTabs(document.getElementById("strategyDetail"));
+      document.querySelector('.sd-tab[data-tab="charts"]')?.addEventListener("click", () => {
+        refreshChartsTab().catch(console.error);
+      });
       loadStrategy().catch(console.error);
     });
   </script>

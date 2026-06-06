@@ -1,0 +1,13 @@
+name: feat-strategy-script
+title: 策略脚本（CrQ Script）
+description: 可编辑 .crq 策略脚本 + AI 生成 + 脚本驱动回测
+status: in_progress
+dependencies:
+  - feat-strategy-workshop-backend
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: in_progress

@@ -43,6 +43,10 @@ object EngineRegistry:
 
   // ==================== 注册内容（与代码实现同步） ====================
 
+  private val returnParams = List(
+    ParamSchema("lookbackDays", "int", 20, 5, 252, "收益率回看交易日")
+  )
+
   private val momentumParams = List(
     ParamSchema("lookbackDays", "int", 20, 5, 252, "动量回看交易日")
   )
@@ -61,7 +65,14 @@ object EngineRegistry:
         description = "回看 N 日收益率横截面排名",
         params = momentumParams,
         aliases = List("动量", "momentum20"),
-      )
+      ),
+      FactorCapability(
+        id = "return",
+        displayName = "N 日收益率",
+        description = "close 的 N 日 return，横截面排名（与 momentum 同公式）",
+        params = returnParams,
+        aliases = List("ret", "收益率"),
+      ),
     ),
     timing = List(
       TimingCapability(
@@ -91,6 +102,10 @@ object EngineRegistry:
       case Right("momentum") =>
         val lookback = paramInt(params, "lookbackDays", momentumParams.head)
         if lookback < 5 || lookback > 252 then Left("momentum lookbackDays 需在 5–252")
+        else Right(MomentumFactor(lookback))
+      case Right("return") =>
+        val lookback = paramInt(params, "lookbackDays", returnParams.head)
+        if lookback < 5 || lookback > 252 then Left("return lookbackDays 需在 5–252")
         else Right(MomentumFactor(lookback))
       case Right(other) => Left(s"未实现的因子: $other")
 

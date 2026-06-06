@@ -55,7 +55,8 @@ final case class ResearchRun(
     note: String,
     strategyId: Option[String] = None,
     isDefault: Boolean = false,
-    schemaVersion: Int = 1
+    schemaVersion: Int = 1,
+    scriptHash: Option[String] = None,
 )
 
 final case class EquityCurveArtifact(

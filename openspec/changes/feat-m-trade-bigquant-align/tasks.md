@@ -1,0 +1,11 @@
+- [x] StrategyLifecycle.prepare + StrategyContext.options/startDate/endDate/instruments
+- [x] StrategySdkRunner 调用 prepare
+- [x] D.canTrade / D.currentDt
+- [x] T.record + RecordArtifact
+- [x] T.setOption / T.option
+- [x] M.trade.orderLots
+- [x] SdkRegistry / bigquantMap 更新
+- [x] StrategySdkTradeIntegration
+- [x] Wave2: ScheduleRule + T.scheduleFunction + DateRules
+- [x] Wave2: T.setCommission + volumeLimit + orderPriceField + autoCancel
+- [x] StrategySdkTradeW2Integration
