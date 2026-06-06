@@ -27,11 +27,9 @@
         const active = r.id === selectedRunId ? " version-run-active" : "";
         const st = r.stats || {};
         const kpi = `夏普 ${st.sharpeRatio != null ? st.sharpeRatio.toFixed(2) : "—"}`;
-        const note = r.noteExcerpt ? esc(r.noteExcerpt) : '<span class="empty">无归因</span>';
         const dt = r.createdAt ? new Date(r.createdAt).toLocaleDateString("zh-CN") : "";
         return `<button type="button" class="version-run-row${active}" data-run-id="${esc(r.id)}">
           <span class="version-run-meta">${dt} · ${kpi}</span>
-          <span class="version-run-note">${note}</span>
         </button>`;
       })
       .join("");

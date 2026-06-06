@@ -78,7 +78,6 @@
     }
     .version-run-row.version-run-active { border-color: var(--accent); }
     .version-run-meta { font-size: 0.78rem; color: var(--muted); }
-    .version-run-note { font-size: 0.82rem; }
     #insightStatus { font-size: 0.78rem; color: var(--muted); }
     .head-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
     .version-chips {
@@ -236,7 +235,6 @@
           <select id="runSelect"></select>
         </div>
         <div class="stats" id="perfStats"></div>
-        <p class="hint" id="perfRunNote" style="display:none;margin-top:0"></p>
         <canvas id="perfChart" width="640" height="220"></canvas>
         <h2 style="font-size:0.95rem;margin:0.75rem 0 0.35rem">成交明细</h2>
         <div id="tradesTable"></div>
@@ -467,7 +465,6 @@
         stats: document.getElementById("perfStats"),
         chart: document.getElementById("perfChart"),
         trades: document.getElementById("tradesTable"),
-        note: document.getElementById("perfRunNote"),
       });
     }
 

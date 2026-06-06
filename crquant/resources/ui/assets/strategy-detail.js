@@ -56,14 +56,6 @@
     const runRes = await api(`/api/research/runs/${runId}`);
     if (runRes.ok) {
       renderStats(els.stats, runRes.run.stats);
-      if (els.note && runRes.run.note) {
-        els.note.textContent = runRes.run.kind === "live_paper"
-          ? `纸面 Live · ${runRes.run.note}`
-          : runRes.run.note;
-        els.note.style.display = "block";
-      } else if (els.note) {
-        els.note.style.display = "none";
-      }
     }
     const curveRes = await api(`/api/research/runs/${runId}/curve`);
     if (curveRes.ok && curveRes.curve && global.CrqEquityChart && els.chart) {
