@@ -1,0 +1,15 @@
+name: feat-insight-markdown-preview
+title: 深度解读 Markdown 全屏预览
+description: 三个 insight textarea 支持悬浮按钮全屏预览/编辑 Markdown
+status: done
+dependencies:
+  - feat-strategy-insight-tab
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

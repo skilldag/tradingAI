@@ -1,0 +1,221 @@
+.insight-md-wrap {
+  position: relative;
+}
+
+.insight-md-expand {
+  position: absolute;
+  top: 0.35rem;
+  right: 0.35rem;
+  z-index: 2;
+  background: rgba(42, 53, 72, 0.92);
+  color: var(--muted, #8b9cb3);
+  border: 1px solid #3a4a62;
+  border-radius: 6px;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 0.95rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.insight-md-expand:hover {
+  color: var(--text, #e7ecf3);
+  border-color: var(--accent, #3d8bfd);
+}
+
+.md-fullscreen-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 310;
+  background: var(--bg, #0f1419);
+  display: none;
+  flex-direction: column;
+}
+
+.md-fullscreen-overlay.open {
+  display: flex;
+}
+
+body.md-fullscreen-open {
+  overflow: hidden;
+}
+
+.md-fullscreen-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #2a3548;
+  background: var(--card, #1a2332);
+}
+
+.md-fullscreen-title {
+  font-size: 0.95rem;
+  font-weight: 600;
+  flex: 1;
+  min-width: 0;
+}
+
+.md-fullscreen-toggle {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.md-fullscreen-toggle button {
+  background: #2a3548;
+  color: var(--muted, #8b9cb3);
+  border: 1px solid #3a4a62;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+  border-radius: 6px;
+}
+
+.md-fullscreen-toggle button.active {
+  background: rgba(61, 139, 253, 0.18);
+  color: var(--text, #e7ecf3);
+  border-color: var(--accent, #3d8bfd);
+}
+
+.md-fullscreen-toggle button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.md-fullscreen-close {
+  background: #2a3548;
+  color: var(--text, #e7ecf3);
+  border: none;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.md-fullscreen-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.md-fullscreen-inner {
+  flex: 1;
+  min-height: 0;
+  max-width: 800px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.md-fullscreen-preview {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  line-height: 1.6;
+  font-size: 0.92rem;
+}
+
+.md-fullscreen-preview .md-empty {
+  color: var(--muted, #8b9cb3);
+  font-style: italic;
+}
+
+.md-fullscreen-preview h1,
+.md-fullscreen-preview h2,
+.md-fullscreen-preview h3 {
+  margin: 1.25rem 0 0.5rem;
+  line-height: 1.3;
+}
+
+.md-fullscreen-preview h1 { font-size: 1.35rem; }
+.md-fullscreen-preview h2 { font-size: 1.12rem; }
+.md-fullscreen-preview h3 { font-size: 1rem; }
+
+.md-fullscreen-preview p,
+.md-fullscreen-preview ul,
+.md-fullscreen-preview ol {
+  margin: 0.5rem 0;
+}
+
+.md-fullscreen-preview ul,
+.md-fullscreen-preview ol {
+  padding-left: 1.35rem;
+}
+
+.md-fullscreen-preview pre {
+  background: #0f1419;
+  border: 1px solid #2a3548;
+  border-radius: 8px;
+  padding: 0.75rem;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+
+.md-fullscreen-preview code {
+  background: rgba(15, 20, 25, 0.85);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  font-size: 0.85em;
+}
+
+.md-fullscreen-preview pre code {
+  background: none;
+  padding: 0;
+}
+
+.md-fullscreen-preview table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.75rem 0;
+  font-size: 0.85rem;
+}
+
+.md-fullscreen-preview th,
+.md-fullscreen-preview td {
+  border: 1px solid #2a3548;
+  padding: 0.4rem 0.55rem;
+  text-align: left;
+}
+
+.md-fullscreen-preview th {
+  background: rgba(15, 20, 25, 0.6);
+}
+
+.md-fullscreen-preview a {
+  color: var(--accent, #3d8bfd);
+}
+
+.md-fullscreen-preview blockquote {
+  margin: 0.75rem 0;
+  padding-left: 0.85rem;
+  border-left: 3px solid #3a4a62;
+  color: var(--muted, #8b9cb3);
+}
+
+.md-fullscreen-editor {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  background: #0f1419;
+  color: var(--text, #e7ecf3);
+  border: 1px solid #2a3548;
+  border-radius: 8px;
+  padding: 0.75rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  resize: none;
+}
+
+.md-fullscreen-editor[hidden],
+.md-fullscreen-preview[hidden] {
+  display: none !important;
+}

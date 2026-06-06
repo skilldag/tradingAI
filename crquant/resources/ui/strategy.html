@@ -147,6 +147,10 @@
   <script src="https://code.highcharts.com/stock/highstock.js"></script>
   <script src="/assets/equity-chart.js" defer></script>
   <script src="/assets/highcharts-plot.js" defer></script>
+  <link rel="stylesheet" href="/assets/markdown-fullscreen.css" />
+  <script src="/assets/marked.min.js" defer></script>
+  <script src="/assets/dompurify.min.js" defer></script>
+  <script src="/assets/markdown-fullscreen.js" defer></script>
   <script src="/assets/strategy-detail.js" defer></script>
   <script src="/assets/strategy-insight.js" defer></script>
   <script src="/assets/strategy-version.js" defer></script>
@@ -500,6 +504,7 @@
         const vb = document.getElementById("insightVersionBrief");
         if (vb) vb.value = detail.versionBrief || "";
         await insightCtl.loadInsight();
+        insightCtl.refreshMarkdownReadOnly();
       }
     }
 
@@ -549,6 +554,7 @@
           insightCtl.onVersionsLoaded(versionCtl.getVersions());
         }
       }
+      if (insightCtl) insightCtl.refreshMarkdownReadOnly();
     }
 
     document.getElementById("sourceEditor").addEventListener("input", scheduleAutoSave);

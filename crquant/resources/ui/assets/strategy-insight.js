@@ -48,6 +48,27 @@
     };
     if (!els.brief) return;
 
+    function bindMarkdownFullscreen() {
+      if (!global.CrqMarkdownFullscreen) return;
+      const readOnly = hooks.isReadOnly && hooks.isReadOnly();
+      const fields = [
+        { el: els.brief, title: "策略总述" },
+        { el: els.runNote, title: "本版实验归因" },
+        { el: els.versionBrief, title: "本版说明" },
+      ];
+      fields.forEach(({ el, title }) => {
+        if (el) global.CrqMarkdownFullscreen.bind(el, { title, readOnly });
+      });
+    }
+
+    function refreshMarkdownReadOnly() {
+      if (global.CrqMarkdownFullscreen && hooks.isReadOnly) {
+        global.CrqMarkdownFullscreen.refreshReadOnly(hooks.isReadOnly);
+      }
+    }
+
+    bindMarkdownFullscreen();
+
     let insight = null;
     let suppressBrief = false;
     let suppressNote = false;
@@ -118,6 +139,7 @@
 
     async function loadRunNote(runId) {
       if (!runId || !els.runNote) return;
+      if (global.CrqMarkdownFullscreen) global.CrqMarkdownFullscreen.closeIfOpen(els.runNote);
       suppressNote = true;
       const res = await api(`/api/research/runs/${runId}`);
       selectedRunStats = res.ok && res.run ? res.run.stats : null;
@@ -230,6 +252,7 @@
       onRunsRefreshed: mirrorRunSelect,
       onVersionsLoaded,
       updatePublishState,
+      refreshMarkdownReadOnly,
     };
   }
 
