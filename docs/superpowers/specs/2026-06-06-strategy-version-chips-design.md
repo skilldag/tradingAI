@@ -56,19 +56,15 @@
 
 ## 4. 快照存储
 
-回测成功时（`StrategySdkRunner`），若 `scriptHash` 首次出现：
+**仅在用户「发布为新版本」时**写入快照（见 [strategy-version-publish-design.md](./2026-06-06-strategy-version-publish-design.md)）。回测不再隐式 `ensureSnapshot`。
 
 ```text
-data/strategies/{id}/snapshots/{hashHex}.sc
+data/strategies/{id}/snapshots/{hashHex}.sc   ← publish 时写入
+data/strategies/{id}/versions/{hashHex}.md   ← 本版说明
+data/strategies/{id}/version-index.json      ← chips 数据源
 ```
 
-版本描述（已有）：
-
-```text
-data/strategies/{id}/versions/{hashHex}.md
-```
-
-无 snapshot 的历史 hash：chip 仍显示；源码 Tab 提示「未保存快照，仅可看绩效」。
+chips 仅展示 `version-index.json` 中已发布条目；无 snapshot 的历史 hash 不应再出现（发布时强制写 snapshot）。
 
 ---
 
@@ -134,7 +130,7 @@ def getVersion(dataRoot, strategyId, hashHex): Either[String, VersionDetail]
 ```
 
 **改动：**
-- `StrategySdkRunner`：回测后 `ensureSnapshot`
+- `StrategySdkRunner`：~~回测后 `ensureSnapshot`~~（已移除，仅 publish 写 snapshot）
 - `StrategyHandler` / `StrategyBackend`：versions 端点
 - `strategy.html` + 新 `strategy-version.js`：chips 渲染、URL 同步、Tab 只读模式
 

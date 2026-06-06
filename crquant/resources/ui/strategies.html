@@ -71,8 +71,7 @@
       <p class="sub" style="margin:0 0 0.5rem">将写入 B1 入门骨架（.sc），可在详情页编辑或让 AI 改稿。</p>
       <label for="createTitleInput">策略名称</label>
       <input type="text" id="createTitleInput" placeholder="我的动量策略" maxlength="64" />
-      <label for="createIdInput">策略 id（小写英文）</label>
-      <input type="text" id="createIdInput" placeholder="my_momentum" pattern="[a-z][a-z0-9_]{2,31}" />
+      <p class="sub" style="margin:0.35rem 0 0">策略 id 将按时间戳自动生成（如 <code>s_1717654321000</code>）。</p>
       <p class="err" id="createErr"></p>
       <div class="modal-actions">
         <button type="button" class="secondary" id="btnCreateCancel">取消</button>
@@ -85,13 +84,6 @@
     function fmtPct(v) {
       if (v == null || Number.isNaN(v)) return "—";
       return (v * 100).toFixed(2) + "%";
-    }
-    function slugFromTitle(title) {
-      return title.trim().toLowerCase()
-        .replace(/[^a-z0-9\u4e00-\u9fff]+/g, "_")
-        .replace(/^_+|_+$/g, "")
-        .replace(/^(\d)/, "s_$1")
-        .slice(0, 32) || "my_strategy";
     }
     async function load() {
       const res = await fetch("/api/strategies").then((r) => r.json());
@@ -119,18 +111,10 @@
     }
     const modal = document.getElementById("createModal");
     const titleInput = document.getElementById("createTitleInput");
-    const idInput = document.getElementById("createIdInput");
     const errEl = document.getElementById("createErr");
-    let idTouched = false;
-    titleInput.addEventListener("input", () => {
-      if (!idTouched) idInput.value = slugFromTitle(titleInput.value);
-    });
-    idInput.addEventListener("input", () => { idTouched = true; });
     document.getElementById("btnCreate").onclick = () => {
       errEl.textContent = "";
       titleInput.value = "";
-      idInput.value = "";
-      idTouched = false;
       modal.classList.add("open");
       titleInput.focus();
     };
@@ -139,21 +123,18 @@
     document.getElementById("btnCreateSubmit").onclick = async () => {
       errEl.textContent = "";
       const title = titleInput.value.trim();
-      const id = idInput.value.trim();
       if (!title) { errEl.textContent = "请填写策略名称"; return; }
-      if (!/^[a-z][a-z0-9_]{2,31}$/.test(id)) {
-        errEl.textContent = "id 须小写字母开头，仅 a-z0-9_，长度 3–32";
-        return;
-      }
       const res = await fetch("/api/strategies", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id, title }),
+        body: JSON.stringify({ title }),
       }).then((r) => r.json());
       if (!res.ok) {
         errEl.textContent = res.error || "创建失败";
         return;
       }
+      const id = res.strategy?.id;
+      if (!id) { errEl.textContent = "创建成功但未返回 id"; return; }
       location.href = `/strategy?id=${encodeURIComponent(id)}&tab=source`;
     };
     load().catch(console.error);

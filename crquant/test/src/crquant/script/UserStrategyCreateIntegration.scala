@@ -12,7 +12,7 @@ class UserStrategyCreateIntegration extends FunSuite:
     val dataRoot = root.resolve("data")
     val id       = "my_momentum"
 
-    val created = UserStrategyStore.create(dataRoot, id, "我的动量")
+    val created = UserStrategyStore.create(dataRoot, "我的动量", id = Some(id))
     assert(created.isRight)
     assert(UserStrategyStore.exists(dataRoot, id))
 
@@ -21,6 +21,7 @@ class UserStrategyCreateIntegration extends FunSuite:
     val starter = StrategySourceStore.starterText()
     assert(Files.readString(scPath).contains("StrategyLifecycle"))
     assert(starter.contains("StrategyLifecycle"))
+    assert(starter.contains("策略脚本"), s"starter UTF-8 corrupt: ${starter.take(80)}")
 
     val listJson = StrategyBackend.listJson(root)
     assert(listJson.contains(id))
@@ -32,6 +33,10 @@ class UserStrategyCreateIntegration extends FunSuite:
     val custom = starter.replace("ctx.params.topK = 5", "ctx.params.topK = 3")
     assert(StrategySourceStore.write(root, id, custom).isRight)
     assert(StrategySourceStore.read(root, id).exists(_.contains("topK = 3")))
+
+    val autoJson = StrategyBackend.createJson(root, """{"title":"自动 id 策略"}""")
+    assert(autoJson.contains(""""ok":true"""))
+    assert(autoJson.contains(""""id":"s_"""))
 
     val createJson = StrategyBackend.createJson(root, """{"id":"dup_test","title":"Dup"}""")
     assert(createJson.contains(""""ok":true"""))

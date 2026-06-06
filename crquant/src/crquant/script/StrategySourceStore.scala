@@ -80,6 +80,6 @@ object StrategySourceStore:
 
   private def resourceText(path: String): Option[String] =
     Option(getClass.getResourceAsStream(path)).map { stream =>
-      try stream.readAllBytes().map(_.toChar).mkString
+      try new String(stream.readAllBytes(), StandardCharsets.UTF_8)
       finally stream.close()
     }

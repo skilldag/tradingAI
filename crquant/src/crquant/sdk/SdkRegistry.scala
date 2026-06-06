@@ -1,6 +1,7 @@
 package crquant.sdk
 
 import crquant.workshop.EngineRegistry
+import java.nio.charset.StandardCharsets
 
 /** SDK API 文档 — 供 Agent / UI（M/D/T Facade） */
 object SdkRegistry:
@@ -48,6 +49,6 @@ private object StrategySourceStoreLike:
 
   private def resourceText(path: String): Option[String] =
     Option(getClass.getResourceAsStream(path)).map { stream =>
-      try stream.readAllBytes().map(_.toChar).mkString
+      try new String(stream.readAllBytes(), StandardCharsets.UTF_8)
       finally stream.close()
     }

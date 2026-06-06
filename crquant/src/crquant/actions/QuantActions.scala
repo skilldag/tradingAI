@@ -43,7 +43,12 @@ final class QuantActions(val root: Path, private val store: PendingStore):
             val sid    = p.payload.getOrElse("strategyId", "")
             val title  = p.payload.getOrElse("title", sid)
             val source = p.payload.get("source").filter(_.nonEmpty)
-            crquant.script.UserStrategyStore.create(root.resolve("data"), sid, title, source) match
+            crquant.script.UserStrategyStore.create(
+              root.resolve("data"),
+              title,
+              source = source,
+              id = Some(sid),
+            ) match
               case Left(err) => ActionResult(false, err)
               case Right(_)  => ActionResult(true, s"已创建用户策略 $sid")
         store.remove(id)

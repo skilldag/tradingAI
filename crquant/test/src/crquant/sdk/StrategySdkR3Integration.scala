@@ -118,16 +118,14 @@ class StrategySdkR3Integration extends FunSuite:
         assert(M.weightsOn(ctx, java.time.LocalDate.parse("2020-01-06")).exists(_.contains("000001")))
       case Left(err) => fail(err)
 
-  test("ctx.log writes sdk.log"):
-    val root = java.nio.file.Files.createTempDirectory("sdk-r3-log")
-    val data = root.resolve("data")
-    val ctx  = PortfolioStrategyContext()
-    ctx.setDataRoot(data, "my-strategy")
+  test("ctx.log buffers in memory for run"):
+    val ctx = PortfolioStrategyContext()
+    ctx.setDataRoot(java.nio.file.Files.createTempDirectory("sdk-r3-log").resolve("data"), "my-strategy")
     ctx.log("hello r3")
-    val logPath = data.resolve("strategies/sdk.log")
-    assert(java.nio.file.Files.exists(logPath))
-    assert(java.nio.file.Files.readString(logPath).contains("my-strategy"))
-    assert(java.nio.file.Files.readString(logPath).contains("hello r3"))
+    ctx.log("line two")
+    val lines = ctx.takeRunLog()
+    assert(lines == Vector("hello r3", "line two"))
+    assert(ctx.takeRunLog().isEmpty)
 
   test("config.effectiveCost uses slippageBps"):
     val cfg = RunConfig(slippageBps = 25)

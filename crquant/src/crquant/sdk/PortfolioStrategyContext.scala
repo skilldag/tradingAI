@@ -144,10 +144,16 @@ final class PortfolioStrategyContext(
           ()
         }
 
+  private var runLogLines: Vector[String] = Vector.empty
+
   def log(msg: String): Unit =
-    dataRootOpt.foreach { root =>
-      SdkLog.write(root, strategyIdForLog, msg, currentDay.getOrElse(Instant.now()))
-    }
+    runLogLines = runLogLines :+ msg
+
+  /** 取本次 run 累积的 log 并清空缓冲 */
+  def takeRunLog(): Vector[String] =
+    val lines = runLogLines
+    runLogLines = Vector.empty
+    lines
 
   def setDataRoot(root: Path, strategyId: String): Unit =
     dataRootOpt = Some(root)

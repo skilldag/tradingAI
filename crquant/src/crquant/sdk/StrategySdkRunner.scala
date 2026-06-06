@@ -6,7 +6,7 @@ import crquant.live.RiskMonitor
 import crquant.research.{AgentLink, ResearchRun, RunParams, ResearchStore}
 import crquant.script.StrategySourceStore
 import crquant.selection.*
-import crquant.workshop.{RunOverrides, StrategyCatalogEntry}
+import crquant.workshop.{RunOverrides, StrategyCatalogEntry, StrategyRunOutcome}
 import java.nio.file.Path
 import java.time.ZoneOffset
 
@@ -21,7 +21,7 @@ object StrategySdkRunner:
       strategyId: String,
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
-  ): Either[String, ResearchRun] =
+  ): Either[String, StrategyRunOutcome] =
     runWithMode(root, entry, source, overrides, strategyId, isDefault, agentLink, live = false)
 
   def runLivePaper(
@@ -32,7 +32,7 @@ object StrategySdkRunner:
       strategyId: String,
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
-  ): Either[String, ResearchRun] =
+  ): Either[String, StrategyRunOutcome] =
     runWithMode(root, entry, source, overrides, strategyId, isDefault, agentLink, live = true)
 
   private def runWithMode(
@@ -44,7 +44,7 @@ object StrategySdkRunner:
       isDefault: Boolean,
       agentLink: Option[AgentLink],
       live: Boolean,
-  ): Either[String, ResearchRun] =
+  ): Either[String, StrategyRunOutcome] =
     ScalaScriptSession.load(source) match
       case Left(err) => Left(err)
       case Right(lifecycle) =>
@@ -70,7 +70,7 @@ object StrategySdkRunner:
           )
           val scriptHash = StrategySourceStore.hash(source)
 
-          val run =
+          val (run, stats, rebalanceCount) =
             if live then
               val risk = RiskMonitor(ctx.config.initialCash)
               val result = PortfolioLiveLoop.run(
@@ -84,7 +84,7 @@ object StrategySdkRunner:
                 fieldStore = hubOpt.map(_.store),
                 risk = risk,
               )
-              ResearchStore.appendLivePaper(
+              val run = ResearchStore.appendLivePaper(
                 dataRoot,
                 params,
                 result,
@@ -96,6 +96,7 @@ object StrategySdkRunner:
                 projectTitle = entry.title,
                 scriptHash = Some(scriptHash),
               )
+              (run, result.stats, result.tickCount)
             else
               val result = PortfolioBacktestLoop.run(
                 lifecycle,
@@ -107,7 +108,7 @@ object StrategySdkRunner:
                 fieldStore = hubOpt.map(_.store),
                 minuteFeeds = minuteFeeds,
               )
-              ResearchStore.appendBacktest(
+              val run = ResearchStore.appendBacktest(
                 dataRoot,
                 params,
                 result,
@@ -119,11 +120,34 @@ object StrategySdkRunner:
                 projectTitle = entry.title,
                 scriptHash = Some(scriptHash),
               )
+              (run, result.stats, result.rebalanceLog.size)
 
           if isDefault then crquant.workshop.StrategyCatalog.linkDefaultRun(dataRoot, strategyId, run)
           UserStoreFile.save(dataRoot, strategyId, ctx.userStore.toMap)
-          Right(run)
+          val logLines = ctx.takeRunLog()
+          val summary  = formatSummary(loaded.label, loaded.feeds.size, rebalanceCount, stats, run, live)
+          Right(StrategyRunOutcome(run, summary, logLines))
         catch case e: Exception => Left(e.getMessage)
+
+  private def formatSummary(
+      pool: String,
+      symbolCount: Int,
+      rebalanceCount: Int,
+      stats: crquant.backtest.PerformanceStats,
+      run: ResearchRun,
+      live: Boolean,
+  ): String =
+    val tr = stats.totalReturn * 100
+    val sh = stats.sharpeRatio
+    val dd = stats.maxDrawdown * 100
+    val kind = if live then "live_paper" else "backtest"
+    val rebLabel = if live then "ticks" else "rebalances"
+    s"""pool=$pool symbols=$symbolCount
+       |$rebLabel=$rebalanceCount trades=${stats.tradeCount}
+       |total ret: ${tr.formatted("%.2f")}%
+       |sharpe: ${sh.formatted("%.4f")}
+       |max dd: ${dd.formatted("%.2f")}%
+       |research run: ${run.id} ($kind)""".stripMargin
 
   private def prepareContext(
       root: Path,

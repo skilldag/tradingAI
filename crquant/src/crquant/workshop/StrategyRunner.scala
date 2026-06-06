@@ -11,6 +11,12 @@ final case class RunOverrides(
     mode: Option[String] = None,
 )
 
+final case class StrategyRunOutcome(
+    run: ResearchRun,
+    summary: String,
+    logLines: Vector[String],
+)
+
 object StrategyRunner:
 
   def runBacktest(
@@ -20,7 +26,7 @@ object StrategyRunner:
       strategyId: String,
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
-  ): Either[String, ResearchRun] =
+  ): Either[String, StrategyRunOutcome] =
     run(root, entry, overrides, strategyId, isDefault, agentLink)
 
   def run(
@@ -30,7 +36,7 @@ object StrategyRunner:
       strategyId: String,
       isDefault: Boolean = false,
       agentLink: Option[AgentLink] = None,
-  ): Either[String, ResearchRun] =
+  ): Either[String, StrategyRunOutcome] =
     StrategySourceStore.read(root, strategyId).flatMap { source =>
       val live = overrides.mode.exists(m => m == "live" || m == "live_paper")
       if live then

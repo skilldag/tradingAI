@@ -48,21 +48,108 @@
     th, td { text-align: left; padding: 0.4rem 0.5rem; border-bottom: 1px solid #2a3548; }
     .hint { font-size: 0.82rem; color: var(--warn); margin: 0.5rem 0; }
     .empty { color: var(--muted); font-size: 0.88rem; }
+    .insight-toolbar { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+    .insight-toolbar select { background: #0f1419; color: var(--text); border: 1px solid #2a3548; border-radius: 6px; padding: 0.35rem 0.5rem; min-width: 200px; }
+    .insight-field { margin-bottom: 0.85rem; }
+    .insight-field label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .insight-field textarea {
+      width: 100%; min-height: 88px; background: #0f1419; color: var(--text);
+      border: 1px solid #2a3548; border-radius: 8px; padding: 0.55rem 0.65rem;
+      font-family: inherit; font-size: 0.85rem; line-height: 1.45; resize: vertical;
+    }
+    .insight-version-warn {
+      background: rgba(240, 193, 75, 0.12); border: 1px solid var(--warn); color: var(--warn);
+      border-radius: 6px; padding: 0.4rem 0.55rem; font-size: 0.82rem; margin-bottom: 0.5rem;
+    }
+    .version-runs-panel {
+      margin: 0 0 0.75rem; padding: 0.65rem 0.75rem; background: var(--card);
+      border-radius: 8px; border: 1px solid #2a3548;
+    }
+    .version-runs-head {
+      display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.45rem;
+    }
+    .version-runs-head h3 { font-size: 0.88rem; margin: 0; }
+    .version-runs-head button.toggle { background: none; color: var(--muted); padding: 0; font-size: 0.78rem; }
+    .version-runs-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .version-run-row {
+      display: flex; flex-direction: column; align-items: flex-start; text-align: left;
+      background: #0f1419; border: 1px solid #2a3548; border-radius: 6px; padding: 0.4rem 0.55rem;
+      cursor: pointer; color: var(--text); width: 100%;
+    }
+    .version-run-row.version-run-active { border-color: var(--accent); }
+    .version-run-meta { font-size: 0.78rem; color: var(--muted); }
+    .version-run-note { font-size: 0.82rem; }
+    #insightStatus { font-size: 0.78rem; color: var(--muted); }
+    .head-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .version-chips {
+      display: flex; gap: 0.35rem; align-items: center; max-width: min(360px, 42vw);
+      overflow-x: auto; padding: 0.15rem 0;
+    }
+    .version-chip {
+      flex-shrink: 0; background: #2a3548; color: var(--text); border: 1px solid #3a4a62;
+      border-radius: 999px; padding: 0.3rem 0.65rem; font-size: 0.78rem; cursor: pointer;
+    }
+    .version-chip.active { border-color: var(--accent); background: rgba(61, 139, 253, 0.18); }
+    .version-chip.draft { border-style: dashed; }
+    .version-chip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .version-chip-menu {
+      background: none; border: none; color: var(--muted); padding: 0 0.15rem; cursor: pointer;
+      font-size: 0.85rem; line-height: 1;
+    }
+    .version-chip-menu:hover { color: var(--text); }
+    .insight-publish {
+      margin-top: 0.85rem; padding-top: 0.85rem; border-top: 1px solid #2a3548;
+    }
+    .insight-publish h3 { font-size: 0.92rem; margin: 0 0 0.65rem; }
+    .insight-publish-row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-bottom: 0.65rem; }
+    .insight-publish-row select { background: #0f1419; color: var(--text); border: 1px solid #2a3548; border-radius: 6px; padding: 0.35rem 0.5rem; min-width: 140px; }
+    .insight-publish-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.5rem; }
+    #btnPublishVersion[disabled] { opacity: 0.45; cursor: not-allowed; }
+    .version-readonly-banner { margin: 0 0 0.75rem; font-size: 0.85rem; }
+    .version-readonly-banner button.linkish {
+      background: none; border: none; color: var(--accent); padding: 0; cursor: pointer; font-size: inherit;
+    }
     textarea#sourceEditor {
       width: 100%; min-height: 320px; background: #0f1419; color: var(--text);
       border: 1px solid #2a3548; border-radius: 8px; padding: 0.75rem;
       font-family: ui-monospace, monospace; font-size: 0.78rem; line-height: 1.45;
       resize: vertical;
     }
-    .source-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; align-items: center; }
+    .source-layout { display: flex; gap: 0.5rem; align-items: stretch; }
+    .source-rail {
+      display: flex; flex-direction: column; gap: 0.35rem; flex-shrink: 0;
+    }
+    .source-rail button {
+      width: 2.35rem; height: 2.35rem; padding: 0; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.05rem; border-radius: 8px;
+    }
+    .source-rail button.secondary { background: #2a3548; }
+    .source-main { flex: 1; min-width: 0; }
+    .source-layout.maximized {
+      position: fixed; inset: 0; z-index: 200; background: var(--bg);
+      padding: 0.75rem 1rem 1rem; gap: 0.65rem;
+    }
+    .source-layout.maximized textarea#sourceEditor { min-height: calc(100vh - 280px); flex: 1; }
+    .source-layout.maximized .source-main { display: flex; flex-direction: column; min-height: 0; }
+    .source-layout.maximized #runDebugLog { max-height: 180px; flex-shrink: 0; }
+    body.source-maximized-active { overflow: hidden; }
+    .source-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 0.5rem; align-items: center; }
     .err-list { color: #f87171; font-size: 0.82rem; margin: 0.35rem 0; }
     details.api-ref { margin: 0.5rem 0; font-size: 0.82rem; }
+    #runDebugLog {
+      max-height: 220px; min-height: 3rem; margin-top: 0.5rem;
+      color: var(--muted); font-size: 0.78rem;
+    }
+    #runDebugLog.empty-hint { color: var(--muted); font-style: italic; min-height: auto; }
     details.api-ref pre { max-height: 240px; font-size: 0.72rem; }
   </style>
   <script src="https://code.highcharts.com/stock/highstock.js"></script>
   <script src="/assets/equity-chart.js" defer></script>
   <script src="/assets/highcharts-plot.js" defer></script>
   <script src="/assets/strategy-detail.js" defer></script>
+  <script src="/assets/strategy-insight.js" defer></script>
+  <script src="/assets/strategy-version.js" defer></script>
   <script src="/assets/nav.js" defer></script>
 </head>
 <body>
@@ -72,10 +159,23 @@
       <p class="sub" id="meta"></p>
     </div>
     <span class="head-spacer"></span>
-    <a href="/strategies"><button type="button" class="secondary">← 策略列表</button></a>
-    <button type="button" id="btnRun">运行回测</button>
-    <button type="button" class="live secondary" id="btnRunLive" title="历史 tick 回放 + 即时撮合" style="display:none">纸面 Live</button>
-    <a href="/#uc15"><button type="button" class="secondary">去工坊</button></a>
+    <div class="head-actions">
+      <a href="/strategies"><button type="button" class="secondary">← 策略列表</button></a>
+      <div id="versionChips" class="version-chips" aria-label="策略版本"></div>
+      <button type="button" class="live secondary" id="btnRunLive" title="历史 tick 回放 + 即时撮合" style="display:none">纸面 Live</button>
+      <a href="/#uc15"><button type="button" class="secondary">去工坊</button></a>
+    </div>
+  </div>
+  <p id="versionReadOnlyBanner" class="version-readonly-banner hint" style="display:none">
+    正在查看 <span id="versionReadOnlyLabel"></span>（只读）·
+    <button type="button" class="linkish" id="btnBackCurrent">返回当前</button>
+  </p>
+  <div id="versionRunsPanel" class="version-runs-panel" style="display:none">
+    <div class="version-runs-head">
+      <h3 id="versionRunsTitle">实验</h3>
+      <button type="button" class="toggle" id="btnToggleVersionRuns">收起</button>
+    </div>
+    <div id="versionRunsList" class="version-runs-list"><p class="empty">加载中…</p></div>
   </div>
 
   <div id="strategyDetail">
@@ -98,27 +198,30 @@
 
     <div id="sd-panel-source" class="sd-panel">
       <section class="panel">
-        <h2 style="font-size:0.95rem;margin:0 0 0.5rem">策略脚本（.sc）</h2>
-        <p class="hint" style="margin-top:0">Scala SDK（<code>import crquant.sdk._</code>）；保存后点击「运行回测」验证。</p>
-        <p class="hint" id="sourceStarterHint" style="display:none;margin-top:0">
-          已从入门模板创建。先改 <code>initialize</code> 参数，再改 <code>handleBar</code> 逻辑。
+        <p class="hint" id="sourceStaleHint" style="display:none;margin:0 0 0.5rem">
+          ⚠ 当前源码与默认回测所用版本不一致，概要/绩效可能已过期。请重新运行回测。
         </p>
-        <p class="hint" id="sourceStaleHint" style="display:none;margin-top:0">
-          ⚠ 当前源码与默认回测所用版本不一致，概要/绩效可能已过期。请保存后重新运行回测。
-        </p>
-        <div class="source-actions">
-          <button type="button" id="btnSaveSource">保存脚本</button>
-          <button type="button" class="secondary" id="btnResetSource">重置为模板</button>
-          <button type="button" class="secondary" id="btnAiEdit">与 AI 对话改稿</button>
-          <button type="button" class="secondary" id="btnApiRef">API 参考</button>
-          <span id="sourceStatus" class="empty"></span>
+        <div class="source-layout" id="sourceLayout">
+          <aside class="source-rail" aria-label="源码操作">
+            <button type="button" id="btnRunSource" title="运行回测">▶</button>
+            <button type="button" class="secondary" id="btnAiEdit" title="AI 对话改稿">AI</button>
+            <button type="button" class="secondary" id="btnMaximizeSource" title="最大化编辑器">⛶</button>
+          </aside>
+          <div class="source-main">
+            <div class="source-actions">
+              <button type="button" class="secondary" id="btnResetSource">重置</button>
+              <button type="button" class="secondary" id="btnApiRef">API</button>
+              <span id="sourceStatus" class="empty"></span>
+            </div>
+            <details class="api-ref" id="apiRefPanel" style="display:none">
+              <summary>SDK API（D / M / T）</summary>
+              <pre id="apiRefPre">加载中…</pre>
+            </details>
+            <div id="sourceErrors" class="err-list"></div>
+            <textarea id="sourceEditor" spellcheck="false"></textarea>
+            <pre id="runDebugLog" class="empty-hint">运行回测后显示…</pre>
+          </div>
         </div>
-        <details class="api-ref" id="apiRefPanel" style="display:none">
-          <summary>SDK API（D / M / T）</summary>
-          <pre id="apiRefPre">加载中…</pre>
-        </details>
-        <div id="sourceErrors" class="err-list"></div>
-        <textarea id="sourceEditor" spellcheck="false"></textarea>
       </section>
     </div>
 
@@ -151,7 +254,38 @@
 
     <div id="sd-panel-insight" class="sd-panel">
       <section class="panel">
-        <pre id="interpretation" style="white-space:pre-wrap;font-family:inherit"></pre>
+        <div class="insight-toolbar">
+          <button type="button" id="btnCopyInsightContext">复制分析上下文</button>
+          <label>Run</label>
+          <select id="insightRunSelect"></select>
+          <span id="insightStatus"></span>
+        </div>
+        <div class="insight-field">
+          <label for="insightBrief">策略总述</label>
+          <textarea id="insightBrief" placeholder="描述策略整体逻辑与投资假设（Markdown）"></textarea>
+        </div>
+        <div class="insight-field">
+          <label for="insightRunNote">本版实验归因</label>
+          <textarea id="insightRunNote" placeholder="粘贴 DeepSeek 对本次回测的分析结论"></textarea>
+        </div>
+        <div class="insight-publish" id="insightPublishSection">
+          <h3>发布为新版本</h3>
+          <div class="insight-publish-row">
+            <label for="publishParentIndex">基于版本</label>
+            <select id="publishParentIndex">
+              <option value="">无（首版）</option>
+            </select>
+            <span id="insightVersionHash" class="meta"></span>
+          </div>
+          <div class="insight-field">
+            <label for="insightVersionBrief">本版说明（必填）</label>
+            <textarea id="insightVersionBrief" placeholder="本版源码相对上一版改了什么"></textarea>
+          </div>
+          <div class="insight-publish-actions">
+            <button type="button" id="btnPublishVersion" disabled>发布为新版本</button>
+            <span id="publishHint" class="empty"></span>
+          </div>
+        </div>
       </section>
     </div>
   </div>
@@ -164,6 +298,117 @@
     let strategy = null;
     let currentRunId = null;
     let isUserStrategy = false;
+    let lastSavedSource = "";
+    let suppressAutoSave = false;
+    let saveTimer = null;
+    let savePromise = null;
+    let insightCtl = null;
+    let versionCtl = null;
+    let versionDetail = null;
+    const AUTO_SAVE_MS = 700;
+
+    function setVersionReadOnlyUi(on, noSnapshot) {
+      const editor = document.getElementById("sourceEditor");
+      editor.readOnly = on;
+      document.getElementById("btnRunSource").disabled = on;
+      document.getElementById("btnResetSource").disabled = on;
+      document.getElementById("btnRunLive").disabled = on;
+      document.getElementById("sourceStaleHint").style.display = on ? "none" : document.getElementById("sourceStaleHint").style.display;
+      if (on && noSnapshot) {
+        document.getElementById("sourceStatus").textContent = "该版本未保存源码快照";
+      }
+      const pub = document.getElementById("insightPublishSection");
+      if (pub) pub.style.display = on ? "none" : "";
+    }
+
+    function isSourceDirty() {
+      return document.getElementById("sourceEditor").value !== lastSavedSource;
+    }
+
+    function applyEditorSource(source) {
+      suppressAutoSave = true;
+      document.getElementById("sourceEditor").value = source;
+      lastSavedSource = source;
+      suppressAutoSave = false;
+    }
+
+    function updateSourceStaleUi(sourceHash) {
+      const staleEl = document.getElementById("sourceStaleHint");
+      const defaultHash = strategy?.defaultRunScriptHash;
+      const stale = !!(defaultHash && sourceHash && defaultHash !== sourceHash);
+      staleEl.style.display = stale ? "block" : "none";
+      if (strategy) strategy.sourceStale = stale;
+      const hint = document.getElementById("defaultHint");
+      if (!strategy?.defaultRunId) return;
+      hint.textContent = stale
+        ? "⚠ 源码已变更，默认绩效基于旧 scriptHash。请重新回测。"
+        : "此绩效基于默认参数运行；修改脚本后请重新回测。";
+    }
+
+    function renderSourceSaveResult(res) {
+      const errEl = document.getElementById("sourceErrors");
+      const statusEl = document.getElementById("sourceStatus");
+      if (!res.ok) {
+        statusEl.textContent = "保存失败";
+        errEl.textContent = res.error || "保存失败";
+        return false;
+      }
+      errEl.textContent = res.valid ? "" : (res.errors || []).map((e) => `L${e.line}: ${e.msg}`).join("\n");
+      statusEl.textContent = res.valid
+        ? `已保存 · ${res.sourceHash.slice(0, 16)}…`
+        : `已保存（有校验错误）`;
+      if (strategy && res.sourceHash) strategy.sourceHash = res.sourceHash;
+      updateSourceStaleUi(res.sourceHash);
+      return true;
+    }
+
+    async function saveSourceNow() {
+      const src = document.getElementById("sourceEditor").value;
+      if (src === lastSavedSource) return true;
+      if (savePromise) return savePromise;
+      document.getElementById("sourceStatus").textContent = "保存中…";
+      savePromise = SD().api(`/api/strategies/${strategyId}/source`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ source: src }),
+      }).then((res) => {
+        if (renderSourceSaveResult(res)) lastSavedSource = src;
+        return res.ok;
+      }).catch((e) => {
+        document.getElementById("sourceStatus").textContent = "保存失败";
+        document.getElementById("sourceErrors").textContent = e.message;
+        return false;
+      }).finally(() => {
+        savePromise = null;
+      });
+      return savePromise;
+    }
+
+    function scheduleAutoSave() {
+      if (suppressAutoSave || (versionCtl && versionCtl.isReadOnly())) return;
+      if (saveTimer) clearTimeout(saveTimer);
+      if (!isSourceDirty()) {
+        document.getElementById("sourceStatus").textContent = strategy?.sourceHash
+          ? `已保存 · ${strategy.sourceHash.slice(0, 16)}…`
+          : "";
+        return;
+      }
+      document.getElementById("sourceStatus").textContent = "编辑中…";
+      saveTimer = setTimeout(() => {
+        saveTimer = null;
+        saveSourceNow();
+      }, AUTO_SAVE_MS);
+    }
+
+    async function flushAutoSave() {
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
+      if (isSourceDirty()) return saveSourceNow();
+      if (savePromise) return savePromise;
+      return true;
+    }
 
     function syncAgentContext() {
       const title = strategy?.strategy?.title || strategyId;
@@ -175,13 +420,17 @@
       };
     }
 
-    async function refreshRunSelect() {
+    async function refreshRunSelect(runIdsFilter, preferredRunId) {
       const res = await SD().api(`/api/strategies/${strategyId}/runs`);
       const sel = document.getElementById("runSelect");
-      const runs = res.ok ? res.runs || [] : [];
-      const defaultId = strategy?.defaultRunId;
+      let runs = res.ok ? res.runs || [] : [];
+      if (runIdsFilter && runIdsFilter.length) {
+        const allow = new Set(runIdsFilter);
+        runs = runs.filter((r) => allow.has(r.id));
+      }
+      const defaultId = runIdsFilter ? null : strategy?.defaultRunId;
       sel.innerHTML = "";
-      if (defaultId) {
+      if (defaultId && runs.some((r) => r.id === defaultId)) {
         const o = document.createElement("option");
         o.value = defaultId;
         o.textContent = "默认参数";
@@ -194,10 +443,18 @@
         o.textContent = `[${kind}] ${r.id.slice(0, 12)}… ${new Date(r.createdAt).toLocaleDateString("zh-CN")}`;
         sel.appendChild(o);
       });
-      currentRunId = sel.value || defaultId || (runs[0] && runs[0].id);
+      currentRunId = preferredRunId || sel.value || defaultId || (runs[0] && runs[0].id);
       if (currentRunId) sel.value = currentRunId;
-      sel.onchange = () => loadPerformance(sel.value);
+      sel.onchange = () => {
+        loadPerformance(sel.value);
+        if (insightCtl) insightCtl.selectRun(sel.value);
+        if (versionCtl && versionCtl.refreshRunsPanel) versionCtl.refreshRunsPanel();
+      };
       if (currentRunId) await loadPerformance(currentRunId);
+      if (insightCtl) {
+        insightCtl.onRunsRefreshed();
+        await insightCtl.loadInsight();
+      }
     }
 
     async function loadPerformance(runId) {
@@ -210,15 +467,44 @@
       });
     }
 
-    async function refreshChartsTab() {
+    async function refreshChartsTab(fallbackRunId) {
       if (!window.CrqHighchartsPlot || !strategy) return;
+      const runId = fallbackRunId || currentRunId;
       await window.CrqHighchartsPlot.init(strategyId, "plotSelect", "plotContainer", "plotMeta", {
-        defaultRunId: strategy.defaultRunId || null,
-        fallbackRunId: currentRunId || null,
+        defaultRunId: versionCtl && versionCtl.isReadOnly() ? null : (strategy.defaultRunId || null),
+        fallbackRunId: runId || null,
       });
     }
 
-    async function loadStrategy() {
+    async function applyVersionView(detail) {
+      versionDetail = detail;
+      setVersionReadOnlyUi(true, !detail.source);
+      if (detail.source) applyEditorSource(detail.source);
+      else applyEditorSource("// 该版本未保存源码快照，仅可查看绩效与图表\n");
+      document.getElementById("sourceErrors").textContent = "";
+      const runId = detail.representativeRunId;
+      if (runId) {
+        await SD().loadRunPerformance(runId, {
+          stats: document.getElementById("overviewStats"),
+          chart: document.getElementById("overviewChart"),
+        });
+      } else {
+        SD().renderStats(document.getElementById("overviewStats"), null);
+      }
+      document.getElementById("defaultHint").textContent = runId
+        ? `查看历史版本 v·${detail.hashHex.slice(0, 8)} 的代表回测 ${runId}`
+        : "该版本尚无回测记录";
+      await refreshRunSelect(detail.runIds || [], runId);
+      await refreshChartsTab(runId);
+      if (insightCtl) {
+        const vb = document.getElementById("insightVersionBrief");
+        if (vb) vb.value = detail.versionBrief || "";
+        await insightCtl.loadInsight();
+      }
+    }
+
+    async function loadStrategy(opts = {}) {
+      if (versionCtl && versionCtl.isReadOnly() && !opts.forceLive) return;
       const res = await SD().api(`/api/strategies/${strategyId}`);
       if (!res.ok) {
         document.getElementById("title").textContent = "未找到策略";
@@ -227,28 +513,21 @@
       strategy = res;
       isUserStrategy = !!res.isUser;
       document.getElementById("title").textContent = res.strategy.title;
-      const starterHint = document.getElementById("sourceStarterHint");
-      starterHint.style.display = isUserStrategy && !res.defaultRunId ? "block" : "none";
       document.getElementById("btnResetSource").textContent =
-        isUserStrategy ? "重置为入门模板" : "重置为内置模板";
+        isUserStrategy ? "重置模板" : "重置内置";
       document.getElementById("meta").textContent =
         `${res.strategy.id} · 默认池 ${res.defaultPool} · ${(res.strategy.tags || []).join(" · ")}`;
       document.getElementById("summary").textContent = res.strategy.summary || "";
-      document.getElementById("sourceEditor").value = res.source || "";
+      const incoming = res.source || "";
+      if (opts.forceSource || !isSourceDirty()) applyEditorSource(incoming);
       document.getElementById("sourceStatus").textContent = res.sourceHash
-        ? `hash ${res.sourceHash.slice(0, 16)}…`
+        ? `已保存 · ${res.sourceHash.slice(0, 16)}…`
         : "";
-      const staleEl = document.getElementById("sourceStaleHint");
-      if (res.sourceStale) {
-        staleEl.style.display = "block";
-      } else {
-        staleEl.style.display = "none";
-      }
-      document.getElementById("interpretation").textContent = res.strategy.interpretation || "";
+      updateSourceStaleUi(res.sourceHash || "");
       document.getElementById("defaultHint").textContent = res.defaultRunId
         ? (res.sourceStale
           ? "⚠ 源码已变更，默认绩效基于旧 scriptHash。请重新回测。"
-          : "此绩效基于默认参数运行；修改脚本后请保存并重新回测。")
+          : "此绩效基于默认参数运行；修改脚本后请重新回测。")
         : "尚无默认回测。请运行 bootstrap 或点击「运行回测」。";
 
       document.getElementById("btnRunLive").style.display = "inline-block";
@@ -259,37 +538,39 @@
           chart: document.getElementById("overviewChart"),
         });
       }
+      versionDetail = null;
+      setVersionReadOnlyUi(false, false);
       await refreshRunSelect();
       await refreshChartsTab();
       syncAgentContext();
+      if (versionCtl) {
+        await versionCtl.loadVersions();
+        if (insightCtl && versionCtl.getVersions) {
+          insightCtl.onVersionsLoaded(versionCtl.getVersions());
+        }
+      }
     }
 
-    document.getElementById("btnSaveSource").onclick = async () => {
-      const src = document.getElementById("sourceEditor").value;
-      const res = await SD().api(`/api/strategies/${strategyId}/source`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source: src }),
-      });
-      const errEl = document.getElementById("sourceErrors");
-      if (!res.ok) {
-        errEl.textContent = res.error || "保存失败";
-        return;
-      }
-      errEl.textContent = res.valid ? "" : (res.errors || []).map((e) => `L${e.line}: ${e.msg}`).join("\n");
-      document.getElementById("sourceStatus").textContent = res.valid
-        ? `已保存 · ${res.sourceHash.slice(0, 16)}…`
-        : `已保存草稿（有校验错误）`;
-      await loadStrategy();
-    };
+    document.getElementById("sourceEditor").addEventListener("input", scheduleAutoSave);
+    document.getElementById("sourceEditor").addEventListener("blur", () => {
+      flushAutoSave();
+    });
 
     document.getElementById("btnResetSource").onclick = async () => {
       const msg = isUserStrategy ? "重置为入门模板？" : "重置为内置模板？";
       if (!confirm(msg + " 本地修改将丢失。")) return;
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+        saveTimer = null;
+      }
       const res = await SD().api(`/api/strategies/${strategyId}/source/reset`, { method: "POST" });
       if (res.ok) {
-        document.getElementById("sourceEditor").value = res.source || "";
-        document.getElementById("sourceStatus").textContent = "已重置";
+        applyEditorSource(res.source || "");
+        document.getElementById("sourceErrors").textContent = "";
+        document.getElementById("sourceStatus").textContent = res.sourceHash
+          ? `已保存 · ${res.sourceHash.slice(0, 16)}…`
+          : "已重置";
+        updateSourceStaleUi(res.sourceHash || "");
       } else alert(res.error || "重置失败");
     };
 
@@ -297,6 +578,27 @@
       if (window.CrqAgentPanel) window.CrqAgentPanel.open();
       else alert("AI 面板加载中，请稍候重试");
     };
+
+    function setSourceMaximized(on) {
+      const layout = document.getElementById("sourceLayout");
+      const btn = document.getElementById("btnMaximizeSource");
+      layout.classList.toggle("maximized", on);
+      document.body.classList.toggle("source-maximized-active", on);
+      btn.textContent = on ? "⤡" : "⛶";
+      btn.title = on ? "退出最大化 (Esc)" : "最大化编辑器";
+    }
+
+    document.getElementById("btnMaximizeSource").onclick = () => {
+      setSourceMaximized(!document.getElementById("sourceLayout").classList.contains("maximized"));
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (document.body.classList.contains("crq-agent-open")) return;
+      if (document.getElementById("sourceLayout").classList.contains("maximized")) {
+        setSourceMaximized(false);
+      }
+    });
 
     document.getElementById("btnApiRef").onclick = async () => {
       const panel = document.getElementById("apiRefPanel");
@@ -309,49 +611,130 @@
       pre.dataset.loaded = "1";
     };
 
+    function renderRunDebugLog(summary, logs, error) {
+      const el = document.getElementById("runDebugLog");
+      el.classList.remove("empty-hint");
+      if (error) {
+        el.textContent = error;
+        return;
+      }
+      const parts = [];
+      if (summary) parts.push(summary);
+      if (logs && logs.length) {
+        if (parts.length) parts.push("");
+        parts.push("--- script log ---");
+        parts.push(...logs);
+      }
+      el.textContent = parts.length ? parts.join("\n") : summary || "(无日志输出)";
+      el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
     async function runStrategy(mode) {
+      if (versionCtl && versionCtl.isReadOnly()) {
+        alert("请先返回当前版本再运行回测");
+        return;
+      }
       const isLive = mode === "live";
-      const btn = document.getElementById(isLive ? "btnRunLive" : "btnRun");
-      const other = document.getElementById(isLive ? "btnRun" : "btnRunLive");
-      const label = isLive ? "纸面 Live" : "运行回测";
+      const btn = document.getElementById(isLive ? "btnRunLive" : "btnRunSource");
+      const other = isLive ? document.getElementById("btnRunSource") : document.getElementById("btnRunLive");
+      const label = isLive ? "纸面 Live" : "▶";
       btn.disabled = true;
-      other.disabled = true;
-      btn.textContent = isLive ? "Live 运行中…" : "运行中…";
+      if (other) other.disabled = true;
+      if (isLive) btn.textContent = "Live 运行中…";
+      else btn.textContent = "…";
+      renderRunDebugLog(null, null, isLive ? "Live 运行中…" : "回测运行中…");
+      document.querySelector('.sd-tab[data-tab="source"]').click();
       try {
+        const saved = await flushAutoSave();
+        if (!saved) {
+          alert("源码保存失败，请检查校验错误后重试");
+          return;
+        }
         const res = await SD().api(`/api/strategies/${strategyId}/run`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(isLive ? { mode: "live" } : {}),
         });
-        if (!res.ok) alert(res.error || (isLive ? "Live 运行失败" : "回测失败"));
-        else {
+        if (!res.ok) {
+          const msg = res.error || (isLive ? "Live 运行失败" : "回测失败");
+          renderRunDebugLog(res.summary || null, res.logs || [], "失败: " + msg);
+          alert(msg);
+        } else {
+          renderRunDebugLog(res.summary, res.logs || []);
           if (isLive && res.note) alert(`Live：${res.note}`);
           await loadStrategy();
-          document.querySelector('.sd-tab[data-tab="perf"]').click();
         }
+      } catch (e) {
+        renderRunDebugLog(null, null, "错误: " + e.message);
       } finally {
         btn.disabled = false;
-        other.disabled = false;
+        if (other) other.disabled = false;
         btn.textContent = label;
       }
     }
 
-    document.getElementById("btnRun").onclick = () => runStrategy("backtest");
+    document.getElementById("btnRunSource").onclick = () => runStrategy("backtest");
     document.getElementById("btnRunLive").onclick = () => runStrategy("live");
 
     document.addEventListener("DOMContentLoaded", () => {
       SD().initTabs(document.getElementById("strategyDetail"));
+      if (window.CrqStrategyInsight) {
+        insightCtl = window.CrqStrategyInsight.init(strategyId, {
+          getCurrentRunId: () => currentRunId,
+          isReadOnly: () => versionCtl && versionCtl.isReadOnly(),
+          onRunSelected: (runId) => {
+            currentRunId = runId;
+            const perfSel = document.getElementById("runSelect");
+            const insightSel = document.getElementById("insightRunSelect");
+            if (perfSel) perfSel.value = runId;
+            if (insightSel) insightSel.value = runId;
+            loadPerformance(runId).catch(console.error);
+            if (insightCtl) insightCtl.selectRun(runId).catch(console.error);
+          },
+          onRunPanelRefresh: () => {
+            if (versionCtl && versionCtl.refreshRunsPanel) versionCtl.refreshRunsPanel();
+          },
+          onPublished: async () => {
+            if (versionCtl) await versionCtl.loadVersions();
+            if (insightCtl) await insightCtl.loadInsight();
+          },
+        });
+      }
+      if (window.CrqStrategyVersion) {
+        versionCtl = window.CrqStrategyVersion.init(strategyId, {
+          getCurrentRunId: () => currentRunId,
+          onSelectCurrent: () => loadStrategy({ forceLive: true }),
+          onSelectVersion: (detail) => applyVersionView(detail),
+          onRunSelected: (runId) => {
+            currentRunId = runId;
+            const perfSel = document.getElementById("runSelect");
+            const insightSel = document.getElementById("insightRunSelect");
+            if (perfSel) perfSel.value = runId;
+            if (insightSel) insightSel.value = runId;
+            loadPerformance(runId).catch(console.error);
+            if (insightCtl) insightCtl.selectRun(runId).catch(console.error);
+          },
+          onVersionsLoaded: (versions) => {
+            if (insightCtl) insightCtl.onVersionsLoaded(versions);
+          },
+        });
+      }
       if (initialTab) {
         document.querySelector(`.sd-tab[data-tab="${initialTab}"]`)?.click();
       }
       document.querySelector('.sd-tab[data-tab="charts"]')?.addEventListener("click", () => {
         refreshChartsTab().catch(console.error);
       });
+      document.querySelector('.sd-tab[data-tab="insight"]')?.addEventListener("click", () => {
+        if (insightCtl) insightCtl.loadInsight().catch(console.error);
+      });
       loadStrategy().catch(console.error);
     });
 
     window.addEventListener("crquant:strategy-updated", (e) => {
-      if (e.detail && e.detail.strategyId === strategyId) loadStrategy().catch(console.error);
+      if (e.detail && e.detail.strategyId === strategyId) {
+        loadStrategy({ forceSource: true }).catch(console.error);
+      }
     });
   </script>
 </body>

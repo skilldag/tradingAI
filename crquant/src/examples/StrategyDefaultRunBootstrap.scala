@@ -9,5 +9,5 @@ import java.nio.file.Paths
   StrategyCatalog.entries.foreach { entry =>
     StrategyRunner.runBacktest(root, entry, RunOverrides(), entry.id, isDefault = true) match
       case Left(msg)  => println(s"${entry.id}: SKIP — $msg")
-      case Right(run) => println(s"${entry.id}: default run ${run.id}")
+      case Right(out) => println(s"${entry.id}: default run ${out.run.id}\n${out.summary}")
   }

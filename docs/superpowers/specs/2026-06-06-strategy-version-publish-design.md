@@ -253,7 +253,44 @@
 
 ---
 
-## 11. 改动文件
+## 11. Option A：实验嵌套于版本 chips（2026-06-06 修订）
+
+**决策**：保留显式发布（多次实验 → 一次发布），但**移除**深度解读 Tab 中独立的「实验记录」时间线；实验（run）改由顶栏版本 chips 下嵌套展示。
+
+### UI
+
+- **删除** `#insightTimelineSection`（深度解读底部扁平 hash 分组时间线）。
+- 顶栏 chips 下方增加 `#versionRunsPanel`：选中 chip 后展示该版本下的 run 列表（日期、夏普、归因 excerpt）。
+- 点击 run 行 → 同步绩效 Tab `runSelect` 与深度解读 run 下拉，并加载归因。
+- 面板可收起/展开；历史只读版本同样展示其 run 列表。
+
+### Run 归属规则
+
+| Chip | runs 来源 |
+|------|-----------|
+| 已发布 vN | `scriptHash` 与该版本 `scriptHash` 一致的所有 run（含 `representativeRunId`） |
+| `vN·当前`（live 已发布） | 同上，来自该已发布版本的 `runs` |
+| `草稿·当前` | live `sourceHash` 尚未出现在 `version-index` 时的所有 run → `draftRuns` |
+
+未发布且非当前 live hash 的历史 run 不出现在 chips 面板（仍可在绩效 Tab 全量 run 下拉中访问）。
+
+### API 扩展
+
+`GET /api/strategies/{id}/versions` 每项增加：
+
+```json
+"runs": [{ "id": "run_001", "createdAt": "…", "stats": {…}, "noteExcerpt": "…" }]
+```
+
+响应级增加 `draftRuns`（`isDraft=true` 时非空）。
+
+`GET /versions/{hashHex}` 同步增加 `runs` 数组（与 `runIds` 一致顺序）。
+
+发布流（POST `/versions/publish`）**不变**。
+
+---
+
+## 12. 改动文件
 
 | 操作 | 路径 |
 |------|------|

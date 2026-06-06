@@ -1,0 +1,15 @@
+name: feat-strategy-version-chips
+title: 策略版本 Chips（顶栏 + 全 Tab 联动）
+description: 策略列表按钮旁横向版本 chips，选中后各 Tab 展示该 scriptHash 快照
+status: done
+dependencies:
+  - feat-strategy-insight-tab
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: done
+  - id: specs
+    status: done

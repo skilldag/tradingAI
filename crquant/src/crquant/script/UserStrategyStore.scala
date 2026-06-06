@@ -53,16 +53,28 @@ object UserStrategyStore:
     else if exists(dataRoot, id) then Left(s"策略 id 已存在: $id")
     else Right(())
 
+  /** 时间戳 id：`s_{epochMillis}`，满足目录 id 规则且无需用户输入 */
+  def newId(dataRoot: Path): String =
+    var n  = 0
+    var id = ""
+    while
+      id = if n == 0 then s"s_${System.currentTimeMillis()}"
+           else s"s_${System.currentTimeMillis()}_$n"
+      StrategyCatalog.builtinIds.contains(id) || exists(dataRoot, id)
+    do n += 1
+    id
+
   def create(
       dataRoot: Path,
-      id: String,
       title: String,
       source: Option[String] = None,
+      id: Option[String] = None,
   ): Either[String, UserStrategyMeta] =
     val t = title.trim
     if t.isEmpty then Left("title 不能为空")
     else
-      validateNewId(id, dataRoot).flatMap { _ =>
+      val resolvedId = id.map(_.trim).filter(_.nonEmpty).getOrElse(newId(dataRoot))
+      validateNewId(resolvedId, dataRoot).flatMap { _ =>
         val script = source.getOrElse(StrategySourceStore.starterText())
         if !StrategySourceStore.isScalaSource(script) then Left("策略脚本须为 Scala SDK（.sc）")
         else
@@ -71,10 +83,10 @@ object UserStrategyStore:
             else Right(())
           compiled.flatMap { _ =>
             Files.createDirectories(StrategySourceStore.strategiesDir(dataRoot))
-            val meta = UserStrategyMeta(id, t, createdAt = Instant.now())
+            val meta = UserStrategyMeta(resolvedId, t, createdAt = Instant.now())
             val next = loadIndex(dataRoot).copy(strategies = meta :: loadIndex(dataRoot).strategies)
             Files.writeString(indexPath(dataRoot), next.asJson.spaces2)
-            Files.writeString(StrategySourceStore.userPath(dataRoot, id), script)
+            Files.writeString(StrategySourceStore.userPath(dataRoot, resolvedId), script)
             Right(meta)
           }
       }

@@ -187,7 +187,7 @@ object M:
         strategyId: String,
         isDefault: Boolean = false,
     ): Either[String, ResearchRun] =
-      StrategySdkRunner.runBacktest(root, entry, source, overrides, strategyId, isDefault)
+      StrategySdkRunner.runBacktest(root, entry, source, overrides, strategyId, isDefault).map(_.run)
 
     def livePaper(
         root: Path,
@@ -197,4 +197,4 @@ object M:
         strategyId: String,
         isDefault: Boolean = false,
     ): Either[String, ResearchRun] =
-      StrategySdkRunner.runLivePaper(root, entry, source, overrides, strategyId, isDefault)
+      StrategySdkRunner.runLivePaper(root, entry, source, overrides, strategyId, isDefault).map(_.run)
