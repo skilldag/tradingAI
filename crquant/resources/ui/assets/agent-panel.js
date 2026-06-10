@@ -39,6 +39,15 @@
     return document.getElementById("crq-agent-chatLog");
   }
 
+  function getChatScroll() {
+    const raw = chatLogEl();
+    if (!raw) return null;
+    const ui = window.CrqChatUi;
+    if (!ui) return raw;
+    const shell = ui.ensureShell(raw);
+    return shell ? shell.scrollEl : raw;
+  }
+
   function composerEl() {
     if (state.dock && state.dock.composer) return state.dock.composer;
     return document.getElementById("crq-agent-composer");
@@ -52,41 +61,18 @@
   }
 
   function scrollChatLog() {
-    const el = chatLogEl();
-    if (el) el.scrollTop = el.scrollHeight;
+    const ui = window.CrqChatUi;
+    const scroll = getChatScroll();
+    if (ui && scroll) ui.scrollToBottom(scroll);
+    else if (scroll) scroll.scrollTop = scroll.scrollHeight;
   }
 
   function renderChatLog(extraClass) {
-    const el = chatLogEl();
-    if (!el) return;
-    el.innerHTML = "";
-    if (!state.chatTurns.length && !extraClass) {
-      el.innerHTML = '<div class="crq-agent-hint">输入问题后发送…</div>';
-      return;
-    }
-    state.chatTurns.forEach((t) => {
-      const d = document.createElement("div");
-      const turnClass = state.dock ? "chat-turn" : "crq-agent-turn";
-      d.className = turnClass + " " + t.role;
-      const prefix = t.role === "user" ? "你: " : "Agent: ";
-      const head = document.createElement("div");
-      head.textContent = prefix + (t.content || "");
-      d.appendChild(head);
-      if (t.reasoningContent) {
-        const det = document.createElement("details");
-        det.innerHTML = "<summary>推理</summary>";
-        det.appendChild(document.createTextNode(t.reasoningContent));
-        d.appendChild(det);
-      }
-      el.appendChild(d);
-    });
-    if (extraClass) {
-      const d = document.createElement("div");
-      d.className = (state.dock ? "chat-turn" : "crq-agent-turn") + " " + extraClass;
-      d.textContent = "思考中…";
-      el.appendChild(d);
-    }
-    scrollChatLog();
+    const ui = window.CrqChatUi;
+    const scroll = getChatScroll();
+    if (!scroll) return;
+    if (ui) ui.render(scroll, state.chatTurns, { extraClass: extraClass || "" });
+    else scroll.innerHTML = '<div class="crq-chat-hint">输入问题后发送…</div>';
   }
 
   function appendSseEvent(liveState, event, data) {
@@ -106,35 +92,10 @@
   }
 
   function renderLiveAssistant(liveState) {
-    const el = chatLogEl();
-    if (!el) return;
-    let live = el.querySelector(".crq-agent-live");
-    if (!live) {
-      live = document.createElement("div");
-      live.className = (state.dock ? "chat-turn assistant chat-live" : "crq-agent-turn assistant crq-agent-live");
-      el.appendChild(live);
-    }
-    live.innerHTML = "";
-    if (liveState.thinking) {
-      const th = document.createElement("div");
-      th.className = "crq-agent-live-thinking";
-      th.textContent = liveState.thinking;
-      live.appendChild(th);
-    }
-    if (liveState.tools.length) {
-      const tl = document.createElement("div");
-      tl.className = "crq-agent-live-tools";
-      liveState.tools.forEach((name) => {
-        const row = document.createElement("div");
-        row.textContent = "调用 " + name + "…";
-        tl.appendChild(row);
-      });
-      live.appendChild(tl);
-    }
-    const ans = document.createElement("div");
-    ans.textContent = "Agent: " + (liveState.answer || "");
-    live.appendChild(ans);
-    scrollChatLog();
+    const ui = window.CrqChatUi;
+    const scroll = getChatScroll();
+    if (!scroll) return;
+    if (ui) ui.renderLive(scroll, liveState);
   }
 
   function updateScopeTitle() {
@@ -322,8 +283,10 @@
     } catch (e) {
       state.chatTurns.pop();
       renderChatLog();
-      const el = chatLogEl();
-      if (el) el.innerHTML = '<div class="crq-agent-hint">错误: ' + e.message + "</div>";
+      const ui = window.CrqChatUi;
+      const scroll = getChatScroll();
+      if (ui && scroll) ui.renderHint(scroll, '<div class="crq-chat-hint">错误: ' + e.message + "</div>");
+      else if (scroll) scroll.innerHTML = '<div class="crq-chat-hint">错误: ' + e.message + "</div>";
     } finally {
       setBusy(false);
     }
@@ -343,7 +306,7 @@
       '<div id="crq-agent-pending"><strong>待确认</strong><div id="crq-agent-pending-list"></div></div>' +
       '<div id="crq-agent-chatLog"><div class="crq-agent-hint">输入问题后发送…</div></div>' +
       '<div class="crq-agent-composer-wrap">' +
-      '<textarea id="crq-agent-composer" rows="2" placeholder="与 Agent 对话…"></textarea>' +
+      '<textarea id="crq-agent-composer" rows="4" placeholder="与 Agent 对话…"></textarea>' +
       '<button type="button" class="primary" id="crq-agent-send">发送</button>' +
       "</div></aside>";
     document.body.appendChild(wrap.firstElementChild);
@@ -371,6 +334,7 @@
     maybePrefillHint();
     document.getElementById("crq-agent-backdrop").classList.add("open");
     document.getElementById("crq-agent-panel").classList.add("open");
+    document.body.classList.add("crq-agent-open");
     composerEl().focus();
   }
 
@@ -378,11 +342,17 @@
     state.panelOpen = false;
     document.getElementById("crq-agent-backdrop")?.classList.remove("open");
     document.getElementById("crq-agent-panel")?.classList.remove("open");
+    document.body.classList.remove("crq-agent-open");
   }
 
   function bindDock(opts) {
+    let chatLog = opts.chatLog;
+    if (chatLog && window.CrqChatUi) {
+      const shell = window.CrqChatUi.ensureShell(chatLog);
+      if (shell) chatLog = shell.shellEl;
+    }
     state.dock = {
-      chatLog: opts.chatLog,
+      chatLog: chatLog,
       composer: opts.composer,
       sendBtn: opts.sendBtn,
       newBtn: opts.newBtn,
@@ -419,7 +389,15 @@
 
   function init() {
     ensurePanelDom();
+    const chatLog = document.getElementById("crq-agent-chatLog");
+    if (chatLog && window.CrqChatUi) window.CrqChatUi.ensureShell(chatLog);
     watchContext();
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || !state.panelOpen) return;
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }, true);
   }
 
   window.CrqAgentPanel = {

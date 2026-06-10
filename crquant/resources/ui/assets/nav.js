@@ -89,18 +89,30 @@
     }
   }
 
+  const chatUiCss = document.createElement("link");
+  chatUiCss.rel = "stylesheet";
+  chatUiCss.href = "/assets/agent-chat-ui.css";
+  document.head.appendChild(chatUiCss);
+
   const panelCss = document.createElement("link");
   panelCss.rel = "stylesheet";
   panelCss.href = "/assets/agent-panel.css";
   document.head.appendChild(panelCss);
 
-  const panelJs = document.createElement("script");
-  panelJs.src = "/assets/agent-panel.js";
-  panelJs.onload = function () {
-    const btn = document.getElementById("btnGlobalAi");
-    if (btn) btn.onclick = () => window.CrqAgentPanel && window.CrqAgentPanel.open();
-  };
-  document.body.appendChild(panelJs);
+  function loadAgentPanel() {
+    const panelJs = document.createElement("script");
+    panelJs.src = "/assets/agent-panel.js";
+    panelJs.onload = function () {
+      const btn = document.getElementById("btnGlobalAi");
+      if (btn) btn.onclick = () => window.CrqAgentPanel && window.CrqAgentPanel.open();
+    };
+    document.body.appendChild(panelJs);
+  }
+
+  const chatUiJs = document.createElement("script");
+  chatUiJs.src = "/assets/agent-chat-ui.js";
+  chatUiJs.onload = loadAgentPanel;
+  document.body.appendChild(chatUiJs);
 
   document.addEventListener("keydown", (e) => {
     const tag = document.activeElement && document.activeElement.tagName;

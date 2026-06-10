@@ -117,8 +117,7 @@ object LocalUiServer:
         respond(ex, 405, "application/json", """{"error":"method not allowed"}""")
       else
         val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
-        val id   = UiJson.field(body, "pendingId").getOrElse("")
-        respond(ex, 200, "application/json", UiBackend.confirm(root, id))
+        respond(ex, 200, "application/json", UiBackend.confirmBody(root, body))
 
   private final class RejectHandler(root: Path) extends HttpHandler:
     def handle(ex: HttpExchange): Unit =
@@ -126,8 +125,7 @@ object LocalUiServer:
         respond(ex, 405, "application/json", """{"error":"method not allowed"}""")
       else
         val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
-        val id   = UiJson.field(body, "pendingId").getOrElse("")
-        respond(ex, 200, "application/json", UiBackend.reject(root, id))
+        respond(ex, 200, "application/json", UiBackend.rejectBody(root, body))
 
   private final class WorkshopCapabilitiesHandler(root: Path) extends HttpHandler:
     def handle(ex: HttpExchange): Unit =

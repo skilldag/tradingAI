@@ -31,39 +31,60 @@ object UiBackend:
     s"""{"dataRoot":"${UiJson.esc(data.toString)}","pool":[${pool.mkString(",")}],"latestSelection":$sel,"pending":[${pending.mkString(",")}],"pendingCount":${pending.size}}"""
 
   def runAction(root: Path, body: String): String =
-    val action   = UiJson.field(body, "action").getOrElse("")
-    val topK     = UiJson.intField(body, "topK").getOrElse(5)
-    val lookback = UiJson.intField(body, "lookbackDays").getOrElse(20)
-    val factorId = UiJson.field(body, "factorId").getOrElse("momentum")
-    val symbol   = UiJson.field(body, "symbol").getOrElse("000001")
-    val asOf     = UiJson.field(body, "asOf").getOrElse("")
-    val pool     = UiJson.field(body, "pool").getOrElse("watchlist")
-    val qa       = actions(root)
-    action match
+    UiRequests.decode[UiRequests.UiActionRequest](body) match
+      case Left(msg) => s"""{"ok":false,"error":"${UiJson.esc(msg)}"}"""
+      case Right(req) => runActionReq(root, req)
+
+  private def runActionReq(root: Path, req: UiRequests.UiActionRequest): String =
+    val qa = actions(root)
+    req.action match
       case "init_pool" =>
         val p = qa.propose(PendingKind.InitPool, Map.empty, "初始化股票池")
         pendingJson(p)
       case "check_data" =>
         resultJson(QuantActions.watchlistCoverageJson(root))
       case "scan" =>
-        val poolLabel = if pool.isBlank then "watchlist" else pool.trim
+        val topK      = req.resolvedTopK
+        val lookback  = req.resolvedLookbackDays
+        val poolLabel = req.resolvedPool
         val p = qa.propose(
           PendingKind.Scan,
           Map(
             "topK" -> topK.toString,
-            "asOf" -> asOf,
+            "asOf" -> req.resolvedAsOf,
             "pool" -> poolLabel,
             "lookbackDays" -> lookback.toString,
-            "factorId"     -> factorId,
+            "factorId"     -> req.resolvedFactorId,
           ),
           s"选股 Top$topK lb$lookback ($poolLabel)",
         )
         pendingJson(p)
       case "backtest" | "mybacktest" =>
-        val link = if action == "backtest" then ResearchBackend.currentAgentLink else None
-        resultJson(qa.runImmediate(action, topK, symbol, asOf, pool, lookback, factorId, link))
+        val link = if req.action == "backtest" then ResearchBackend.currentAgentLink else None
+        resultJson(
+          qa.runImmediate(
+            req.action,
+            req.resolvedTopK,
+            req.resolvedSymbol,
+            req.resolvedAsOf,
+            req.resolvedPool,
+            req.resolvedLookbackDays,
+            req.resolvedFactorId,
+            link,
+          ),
+        )
       case other =>
         resultJson(ActionResult(false, s"未知 action: $other"))
+
+  def confirmBody(root: Path, body: String): String =
+    UiRequests.decode[UiRequests.PendingIdRequest](body) match
+      case Left(msg) => s"""{"ok":false,"error":"${UiJson.esc(msg)}"}"""
+      case Right(req) => confirm(root, req.pendingId)
+
+  def rejectBody(root: Path, body: String): String =
+    UiRequests.decode[UiRequests.PendingIdRequest](body) match
+      case Left(msg) => s"""{"ok":false,"error":"${UiJson.esc(msg)}"}"""
+      case Right(req) => reject(root, req.pendingId)
 
   def confirm(root: Path, pendingId: String): String =
     resultJson(actions(root).executePending(pendingId, ResearchBackend.currentAgentLink))

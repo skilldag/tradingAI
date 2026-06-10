@@ -14,22 +14,25 @@ final class AgentChatStreamHandler(root: Path) extends HttpHandler:
       LocalUiServer.respondJson(ex, 405, """{"error":"method not allowed"}""")
     else
       val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
-      val msg  = UiJson.field(body, "message").getOrElse("").trim
-      if msg.isEmpty then
-        LocalUiServer.respondJson(ex, 400, """{"error":"empty message"}""")
-      else
-        val store = AgentSessionHolder.store
-        UiJson.field(body, "scopeKey").filter(_.nonEmpty).foreach(store.activateScope)
-        val agent = QuantShellAgent(root, store)
-        if !agent.isConfigured then
-          LocalUiServer.respondJson(ex, 503, """{"error":"未配置 CR_AGENT_API_KEY（或 .env）"}""")
-        else
-          val sessionId = store.activeSession.id
-          val writer    = JdkSseStreamWriter.open(ex, sessionId, () => agent.pendingJsonForStream)
-          try
-            Await.result(agent.chatStream(msg, writer), Duration(300, "seconds"))
-          catch
-            case e: Exception =>
-              writer.error(e.getMessage)
-          finally
-            writer.closeSafely()
+      UiRequests.decode[UiRequests.AgentChatRequest](body) match
+        case Left(msg) =>
+          LocalUiServer.respondJson(ex, 400, s"""{"error":"${UiJson.esc(msg)}"}""")
+        case Right(req) if req.message.trim.isEmpty =>
+          LocalUiServer.respondJson(ex, 400, """{"error":"empty message"}""")
+        case Right(req) =>
+          val msg   = req.message.trim
+          val store = AgentSessionHolder.store
+          req.scopeKey.filter(_.nonEmpty).foreach(store.activateScope)
+          val agent = QuantShellAgent(root, store)
+          if !agent.isConfigured then
+            LocalUiServer.respondJson(ex, 503, """{"error":"未配置 CR_AGENT_API_KEY（或 .env）"}""")
+          else
+            val sessionId = store.activeSession.id
+            val writer    = JdkSseStreamWriter.open(ex, sessionId, () => agent.pendingJsonForStream)
+            try
+              Await.result(agent.chatStream(msg, writer), Duration(300, "seconds"))
+            catch
+              case e: Exception =>
+                writer.error(e.getMessage)
+            finally
+              writer.closeSafely()

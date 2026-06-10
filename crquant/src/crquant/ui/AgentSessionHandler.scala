@@ -48,19 +48,23 @@ final class AgentSessionHandler extends HttpHandler:
 
   private def handleScope(ex: HttpExchange): Unit =
     val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
-    val key  = parse(body).flatMap(_.hcursor.get[String]("scopeKey")).getOrElse("").trim
-    if key.isEmpty then
-      LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
-    else
-      LocalUiServer.respondJson(ex, 200, AgentSessionJson.scopeJson(AgentSessionHolder.store, key))
+    UiRequests.decode[UiRequests.ScopeKeyRequest](body) match
+      case Left(msg) =>
+        LocalUiServer.respondJson(ex, 400, s"""{"ok":false,"error":"${UiJson.esc(msg)}"}""")
+      case Right(req) if req.scopeKey.trim.isEmpty =>
+        LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
+      case Right(req) =>
+        LocalUiServer.respondJson(ex, 200, AgentSessionJson.scopeJson(AgentSessionHolder.store, req.scopeKey.trim))
 
   private def handleReset(ex: HttpExchange): Unit =
     val body = new String(ex.getRequestBody.readAllBytes(), "UTF-8")
-    val key  = parse(body).flatMap(_.hcursor.get[String]("scopeKey")).getOrElse("").trim
-    if key.isEmpty then
-      LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
-    else
-      LocalUiServer.respondJson(ex, 200, AgentSessionJson.resetScopeJson(AgentSessionHolder.store, key))
+    UiRequests.decode[UiRequests.ScopeKeyRequest](body) match
+      case Left(msg) =>
+        LocalUiServer.respondJson(ex, 400, s"""{"ok":false,"error":"${UiJson.esc(msg)}"}""")
+      case Right(req) if req.scopeKey.trim.isEmpty =>
+        LocalUiServer.respondJson(ex, 400, """{"ok":false,"error":"scopeKey required"}""")
+      case Right(req) =>
+        LocalUiServer.respondJson(ex, 200, AgentSessionJson.resetScopeJson(AgentSessionHolder.store, req.scopeKey.trim))
 
   private def methodNotAllowed(ex: HttpExchange): Unit =
     LocalUiServer.respondJson(ex, 405, """{"error":"method not allowed"}""")

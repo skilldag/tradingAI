@@ -90,26 +90,17 @@
     #btnDockCollapse { font-size: 0.78rem; padding: 0.25rem 0.5rem; display: none; }
     body.dock-expanded #btnDockCollapse { display: inline-block; }
 
-    #dockThreadWrap { display: none; padding: 0 0.75rem; }
-    body.dock-expanded #dockThreadWrap { display: block; }
+    #dockThreadWrap { display: none; padding: 0 0.75rem; flex-direction: column; min-height: 0; }
+    body.dock-expanded #dockThreadWrap { display: flex; }
     #chatLog {
-      max-height: min(35vh, 280px); margin: 0.5rem 0 0; font-size: 0.82rem;
-      min-height: 3rem; overflow-y: auto;
+      flex: 1;
+      min-height: 3rem;
+      max-height: min(35vh, 280px);
+      margin: 0.5rem 0 0;
+      font-size: 0.82rem;
+      display: flex;
     }
     .chat-hint { color: var(--dim); font-style: italic; }
-    .chat-turn {
-      margin: 0.35rem 0; padding: 0.35rem 0.5rem; border-radius: 6px;
-      white-space: pre-wrap; word-break: break-word;
-    }
-    .chat-turn.user { background: #1a2433; border-left: 3px solid var(--accent); }
-    .chat-turn.assistant { background: #121820; border-left: 3px solid #3d5a80; }
-    .chat-turn.thinking { color: var(--dim); font-style: italic; border-left-color: transparent; }
-    .chat-live { background: #121820; border-left: 3px solid #3d5a80; padding: 8px 10px; margin-top: 4px; }
-    .chat-live-thinking { color: var(--dim); font-size: 12px; white-space: pre-wrap; max-height: 120px; overflow-y: auto; }
-    .chat-live-tools { color: #8ab4f8; font-size: 12px; margin-top: 6px; }
-    .chat-live-tools div::before { content: "⚙ "; }
-    .chat-reasoning { color: var(--dim); font-size: 12px; margin-top: 4px; }
-    .chat-reasoning summary { cursor: pointer; }
     .session-history {
       display: none; padding: 0.35rem 0.75rem 0.5rem; font-size: 0.78rem;
       border-bottom: 1px solid #2a3548; max-height: 140px; overflow-y: auto;
@@ -922,51 +913,26 @@
     $("btnBacktest").onclick = () => run("backtest");
     $("btnMyBt").onclick = () => run("mybacktest", { symbol: $("symbol").value.trim() });
 
+    function getDockScroll() {
+      const ui = window.CrqChatUi;
+      const raw = $("chatLog");
+      if (!ui || !raw) return raw;
+      const shell = ui.ensureShell(raw);
+      return shell ? shell.scrollEl : raw;
+    }
+
     function scrollChatLog() {
-      const el = $("chatLog");
-      el.scrollTop = el.scrollHeight;
+      const ui = window.CrqChatUi;
+      const scroll = getDockScroll();
+      if (ui && scroll) ui.scrollToBottom(scroll);
+      else if (scroll) scroll.scrollTop = scroll.scrollHeight;
     }
 
     function renderChatLog(extraClass) {
-      const el = $("chatLog");
-      el.innerHTML = "";
-      if (!chatTurns.length && !extraClass) {
-        el.innerHTML = '<div class="chat-hint">输入问题后发送…</div>';
-        return;
-      }
-      chatTurns.forEach((t) => {
-        const d = document.createElement("div");
-        d.className = `chat-turn ${t.role}`;
-        const prefix = t.role === "user" ? "你: " : "Agent: ";
-        const head = document.createElement("div");
-        head.textContent = prefix + (t.content || "");
-        d.appendChild(head);
-        if (t.reasoningContent) {
-          const det = document.createElement("details");
-          det.className = "chat-reasoning";
-          det.innerHTML = "<summary>推理</summary>";
-          det.appendChild(document.createTextNode(t.reasoningContent));
-          d.appendChild(det);
-        }
-        if (t.toolCalls && t.toolCalls.length) {
-          const tl = document.createElement("div");
-          tl.className = "chat-live-tools";
-          t.toolCalls.forEach((tc) => {
-            const row = document.createElement("div");
-            row.textContent = "调用 " + (tc.name || "tool");
-            tl.appendChild(row);
-          });
-          d.appendChild(tl);
-        }
-        el.appendChild(d);
-      });
-      if (extraClass) {
-        const d = document.createElement("div");
-        d.className = `chat-turn ${extraClass}`;
-        d.textContent = "思考中…";
-        el.appendChild(d);
-      }
-      scrollChatLog();
+      const ui = window.CrqChatUi;
+      const scroll = getDockScroll();
+      if (!scroll) return;
+      if (ui) ui.render(scroll, chatTurns, { extraClass: extraClass || "" });
     }
 
     function renderSessionHistory() {
@@ -1048,11 +1014,11 @@
         await loadAgentSession();
       } catch (e) {
         renderChatLog();
-        const el = $("chatLog");
+        const scroll = getDockScroll();
         const err = document.createElement("div");
-        err.className = "chat-hint";
+        err.className = "crq-chat-hint";
         err.textContent = "合并失败: " + e.message;
-        el.appendChild(err);
+        if (scroll) scroll.appendChild(err);
       } finally {
         setBusy(false);
       }
@@ -1075,34 +1041,9 @@
     }
 
     function renderLiveAssistant(state) {
-      const el = $("chatLog");
-      let live = el.querySelector(".chat-live");
-      if (!live) {
-        live = document.createElement("div");
-        live.className = "chat-turn assistant chat-live";
-        el.appendChild(live);
-      }
-      live.innerHTML = "";
-      if (state.thinking) {
-        const th = document.createElement("div");
-        th.className = "chat-live-thinking";
-        th.textContent = state.thinking;
-        live.appendChild(th);
-      }
-      if (state.tools.length) {
-        const tl = document.createElement("div");
-        tl.className = "chat-live-tools";
-        state.tools.forEach((name) => {
-          const row = document.createElement("div");
-          row.textContent = "调用 " + name + "…";
-          tl.appendChild(row);
-        });
-        live.appendChild(tl);
-      }
-      const ans = document.createElement("div");
-      ans.textContent = "Agent: " + (state.answer || "");
-      live.appendChild(ans);
-      scrollChatLog();
+      const ui = window.CrqChatUi;
+      const scroll = getDockScroll();
+      if (ui && scroll) ui.renderLive(scroll, state);
     }
 
     async function sendChat() {
@@ -1171,7 +1112,9 @@
       } catch (e) {
         chatTurns.pop();
         renderChatLog();
-        $("chatLog").innerHTML = `<div class="chat-hint">错误: ${e.message}</div>`;
+        const ui = window.CrqChatUi;
+        const scroll = getDockScroll();
+        if (ui && scroll) ui.renderHint(scroll, '<div class="crq-chat-hint">错误: ' + e.message + "</div>");
       } finally {
         setBusy(false);
       }
@@ -1244,7 +1187,11 @@
       setDockExpanded(true);
       setBusy(true);
       $("planMeta").textContent = "规划中…";
-      $("chatLog").innerHTML = `<div class="chat-hint">[Plan] 提交目标…\n${goal.replace(/</g, "&lt;")}</div>`;
+      const ui = window.CrqChatUi;
+      const scroll = getDockScroll();
+      const planHint = `<div class="crq-chat-hint">[Plan] 提交目标…\n${goal.replace(/</g, "&lt;")}</div>`;
+      if (ui && scroll) ui.renderHint(scroll, planHint);
+      else if (scroll) scroll.innerHTML = planHint;
       scrollChatLog();
       try {
         const run = await planCall("create", { goal });
@@ -1255,7 +1202,11 @@
       } catch (e) {
         $("planMeta").textContent = "失败: " + e.message;
         $("logPre").textContent = "Plan 错误: " + e.message;
-        $("chatLog").innerHTML = `<div class="chat-hint">Plan 错误: ${e.message.replace(/</g, "&lt;")}</div>`;
+        const ui = window.CrqChatUi;
+        const scroll = getDockScroll();
+        const planErr = `<div class="crq-chat-hint">Plan 错误: ${e.message.replace(/</g, "&lt;")}</div>`;
+        if (ui && scroll) ui.renderHint(scroll, planErr);
+        else if (scroll) scroll.innerHTML = planErr;
       } finally {
         setBusy(false);
       }
@@ -1360,10 +1311,11 @@
     initWorkshopChips("wsChipsMain");
     initWorkshopChips("wsChipsDock");
     loadWorkshopCapabilities().then(() => restoreWorkshopDraft());
-    loadAgentSession();
     refresh().then(() => loadLatestBacktestChart());
 
-    if (window.CrqAgentPanel) {
+    function initDockAgent() {
+      if (!window.CrqChatUi || !window.CrqAgentPanel) return false;
+      window.CrqChatUi.ensureShell($("chatLog"));
       window.CrqAgentPanel.bindDock({
         chatLog: $("chatLog"),
         composer: $("composer"),
@@ -1373,19 +1325,13 @@
         onAfterSend: refresh,
         setBusy: setBusy,
       });
-    } else {
-      window.addEventListener("load", () => {
-        if (!window.CrqAgentPanel) return;
-        window.CrqAgentPanel.bindDock({
-          chatLog: $("chatLog"),
-          composer: $("composer"),
-          newBtn: $("btnNewSession"),
-          getScope: () => "global",
-          onBeforeSend: () => setDockExpanded(true),
-          onAfterSend: refresh,
-          setBusy: setBusy,
-        });
-      });
+      loadAgentSession();
+      return true;
+    }
+    if (!initDockAgent()) {
+      const dockInitTimer = setInterval(() => {
+        if (initDockAgent()) clearInterval(dockInitTimer);
+      }, 30);
     }
 
     async function loadLatestBacktestChart() {

@@ -1,0 +1,15 @@
+name: feat-agent-chat-ui
+title: Agent 对话 UI（DeepSeek 风格）
+description: 全站对话气泡布局 + 左侧问题导航轨；共享 agent-chat-ui 模块
+status: pending
+dependencies:
+  - feat-agent-panel-scope
+artifacts:
+  - id: proposal
+    status: done
+  - id: design
+    status: done
+  - id: tasks
+    status: pending
+  - id: specs
+    status: done
